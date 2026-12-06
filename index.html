@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>บันทึกการลางาน 2570</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: formal company HR record, calm and exact, like an official Thai form.
+   IDEA: the paper leave slip and the yearly wall calendar of an electrical company office.
+   PICTURE: the working 2570 calendar with the leave slip beside it.
+   COLOUR and TYPE: white paper, ink black, electric blue accent, signal red for locks/overruns; Sarabun + IBM Plex Sans Thai.
+   LAYOUT: dark masthead, title, ruled tabs (bottom bar on phones); calendar + slip in two columns, stacking under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--paper:light-dark(#f4f6f9,#171b21);--ink:light-dark(#12161c,#e9edf2);--mute:light-dark(#5b6472,#9aa4b2);--line:light-dark(#d9dee6,#2a313b);--acc:light-dark(#0a4fd6,#7ea8ff);--accbg:light-dark(#e8efff,#1a2742);--red:light-dark(#c8102e,#ff6b7d);--redbg:light-dark(#fdecef,#3a1820);--ok:light-dark(#0b6b4f,#5fd3a8);--mast:#0d1117}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,"Noto Sans Thai",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Thai",Sarabun,sans-serif;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px);font-weight:700}h2{font-size:22px;font-weight:600}h3{font-size:17px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(22px,3.4vw,44px) max(5vw,16px)}
+.mast{background:var(--mast);color:#fff;padding:max(14px,env(safe-area-inset-top)) max(5vw,16px) 14px}
+.mast .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mast .co{font:600 18px/1.25 "IBM Plex Sans Thai",sans-serif}.mast .co small{display:block;font:400 13px Sarabun,sans-serif;color:#aeb8c6}
+.mast .meta{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #3b4656;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap;color:#fff}
+.head{border-bottom:4px solid var(--ink)}.head p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px);border-bottom:1px solid var(--line)}
+.tabs button{flex:none;border:0;border-radius:0;background:none;padding:14px 16px 12px;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
+.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs svg{width:20px;height:20px;display:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{border:1px solid var(--line);background:var(--paper);padding:12px 16px;border-radius:6px;margin-bottom:18px}
+.note.warn{border-color:var(--red);background:var(--redbg)}
+.sec{margin-top:34px}.sec>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:10px;margin-bottom:14px}
+.sec>header .sub{color:var(--mute);font-size:14px}
+.grid{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Sarabun,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:80px}
+button{font:600 15px Sarabun,sans-serif;min-height:44px;padding:8px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.danger{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lockline{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}.lk{width:14px;height:14px;flex:none}
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 24px;margin:0}
+.prof div{border-bottom:1px solid var(--line);padding:8px 0}.prof dt{font-size:13px;color:var(--mute)}.prof dd{margin:0;font-weight:600;font-size:17px}
+.bal{display:grid;gap:4px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.b{padding:10px 0;border-bottom:1px solid var(--line)}
+.b .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}.b .t span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.b .m{height:8px;background:var(--paper);border-radius:4px;margin:6px 0 3px;overflow:hidden}.b .m i{display:block;height:100%;background:var(--c)}
+.b .s{font-size:13px;color:var(--mute)}.b.over .t span:last-child{color:var(--red)}
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-bottom:12px}
+.months button{padding:4px 0;min-height:40px;font-size:13px;border-color:var(--line);position:relative}
+.months button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.months button b{position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+@media(max-width:600px){.months{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.calhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.calhd h3{font-size:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dh{text-align:center;font-size:13px;font-weight:600;color:var(--mute);padding:4px 0}
+.d{min-height:74px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:2px;font-weight:500;color:var(--ink)}
+.d .n{font:600 17px/1 "IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums}
+.d .h{font-size:11px;line-height:1.25;color:var(--red);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.d .k{font-size:11px;line-height:1.2;padding:1px 5px;border-radius:3px;background:var(--c);color:#fff;align-self:flex-start;white-space:nowrap}
+.d.off{background:var(--paper);color:var(--mute)}.d.sel{background:var(--accbg);border:2px solid var(--acc)}.d.anc{border:2px dashed var(--acc)}
+.d.today{box-shadow:inset 0 -3px 0 var(--ink)}.d:disabled{cursor:default;opacity:1}.d:not(:disabled):hover{border-color:var(--acc)}
+@media(max-width:600px){.d{min-height:52px;padding:4px}.d .h{display:none}.d .k{font-size:10px;padding:0 3px}.cal{gap:2px}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--line)}
+.slip{border:1px solid var(--ink);border-radius:8px;padding:20px;display:grid;gap:14px;position:relative}
+.slip::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--ink);border-radius:8px 8px 0 0}
+.sum{background:var(--paper);border-radius:6px;padding:12px 14px}
+.sum .big{font:700 34px/1 "IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums}.sum .big small{font:500 15px Sarabun,sans-serif;color:var(--mute);margin-left:6px}
+.sum .rg{font-size:14px;color:var(--mute);margin-top:6px}
+.err{color:var(--red);font-size:14px;font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.seg label{flex:1;margin:0;text-align:center;padding:10px 4px;cursor:pointer;color:var(--ink);font-weight:500;min-height:44px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)}.seg label:has(input:disabled){opacity:.5}
+.tg{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink);font-size:15px}.tg input{width:20px;height:20px;min-height:0;margin:0;flex:none}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--paper)}
+.tp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tp i{width:10px;height:10px;border-radius:2px;background:var(--c);flex:none}
+.st{display:inline-flex;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;border:1px solid}
+.st.pending{color:var(--acc)}.st.approved{color:var(--ok)}.st.rejected{color:var(--red)}.st.cancelled{color:var(--mute)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
+.law td:first-child{font-weight:600}.law .q{font:700 20px "IBM Plex Sans Thai",sans-serif;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));border-top:4px solid var(--ink)}
+.tiles div{padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+.tiles b{display:block;font:700 clamp(28px,4vw,40px)/1.1 "IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums}.tiles span{font-size:14px;color:var(--mute)}
+#ov{position:fixed;inset:0;background:rgb(10 12 16/.55);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto;z-index:20}
+#ov.on{display:flex}
+#ov .box{background:var(--bg);border-radius:10px;max-width:640px;width:100%;padding:22px;border-top:6px solid var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+#ov .box h2{margin-bottom:12px}
+dl.kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 12px;margin:0 0 14px}dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+#toast.on{opacity:1}
+.loading{padding:60px 0;text-align:center;color:var(--mute)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+#mbar{display:none}
+#print{display:none}
+@media(max-width:600px){
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}
+ dl.kv{grid-template-columns:minmax(0,1fr)}dl.kv dd{margin-bottom:6px}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom);gap:0;box-shadow:0 -6px 20px rgb(0 0 0/.08)}
+ .tabs button{flex:1 1 0;justify-content:center;flex-direction:column;font-size:14px;padding:8px 4px 10px;border-bottom:0;border-top:3px solid transparent;margin:0;gap:2px}
+ .tabs svg{display:block}.tabs button[aria-current=page]{border-top-color:var(--acc);color:var(--acc)}
+ .dk{display:none}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ #mbar.on{display:flex;position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:14;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 14px;box-shadow:0 8px 24px rgb(0 0 0/.25)}
+ #mbar button{background:var(--acc);border-color:var(--acc);color:#fff;min-height:40px}
+ #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .mast .co small{display:none}.head{padding-block:18px}.head p{font-size:14px}
+}
+@media print{body>*:not(#print){display:none!important}#print{display:block!important;color:#111;font:15px/1.7 Sarabun,sans-serif}
+ #print header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:8px}
+ #print table{margin:16px 0}#print th{width:32%;color:#111;border-bottom:1px solid #999;white-space:normal}#print td{border-bottom:1px solid #999}
+ #print .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px;text-align:center;font-size:14px}#print .sig div{border-top:1px dotted #111;padding-top:6px}
+ @page{size:A4;margin:16mm}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="mast"><div class="wrap">
+  <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="8" fill="#0a4fd6"/><path d="M25 6 12 25h9l-3 13 14-20h-9z" fill="#fff"/></svg>
+  <div class="co"><span id="coName">บริษัท ศิวภัทรไฟฟ้า</span><small>ฝ่ายทรัพยากรบุคคล · แบบ HR-01 แบบบันทึกการลางาน</small></div>
+  <div class="meta"><span class="chip">ปี พ.ศ. 2570</span><span class="chip" id="role">กำลังโหลด…</span></div>
+</div></div>
+<div class="band head"><div class="wrap">
+  <h1>บันทึกการลางาน ประจำปี 2570</h1>
+  <p>1 มกราคม – 31 ธันวาคม 2570 · สิทธิการลาเป็นไปตามพระราชบัญญัติคุ้มครองแรงงาน พ.ศ. 2541 และที่แก้ไขเพิ่มเติม (รวมฉบับที่ 9 พ.ศ. 2568) ใบลาที่ยืนยันแล้วจะถูกล็อก แก้ไขได้โดยผู้ดูแลระบบเท่านั้น</p>
+</div></div>
+<nav class="tabs" aria-label="เมนู" id="tabs" hidden>
+  <button type="button" data-v="record"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"/></svg><span>บันทึกการลา<span class="dk">ของฉัน</span></span></button>
+  <button type="button" data-v="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>ผู้ดูแลระบบ</span></button>
+  <button type="button" data-v="rights"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg><span>สิทธิการลา<span class="dk">ตามกฎหมาย</span></span></button>
+</nav>
+
+<main class="band"><div class="wrap">
+<div id="state" class="loading"><div class="spin"></div>กำลังโหลดข้อมูล…</div>
+
+<section id="v-record" hidden>
+  <section class="sec" style="margin-top:0">
+    <header><h2>ส่วนที่ 1 ข้อมูลพนักงาน</h2><span class="lockline"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>ข้อมูลจากฝ่ายบุคคล หากไม่ถูกต้องโปรดแจ้งฝ่ายบุคคล</span></header>
+    <dl class="prof" id="prof"></dl>
+  </section>
+  <section class="sec">
+    <header><h2>ส่วนที่ 2 ยื่นใบลา</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
+    <div class="work">
+      <div>
+        <div class="months" id="months"></div>
+        <div class="calhd"><button type="button" id="prev" aria-label="เดือนก่อนหน้า">‹</button><h3 id="mLabel"></h3><button type="button" id="next" aria-label="เดือนถัดไป">›</button></div>
+        <div class="cal" id="cal"></div>
+        <div class="legend"><span><i style="background:var(--accbg);border-color:var(--acc)"></i>วันที่เลือก</span><span><i style="background:var(--paper)"></i>วันหยุด</span><span><i style="background:var(--ink)"></i>ลาแล้ว (สีตามประเภท)</span></div>
+      </div>
+      <form class="slip" id="slip">
+        <h3>ใบลา</h3>
+        <label>ประเภทการลา<select id="fType"></select></label>
+        <div class="lockline" id="fRule"></div>
+        <div><label>ช่วงเวลา</label><div class="seg" role="radiogroup">
+          <label><input type="radio" name="half" value="full" checked>เต็มวัน</label>
+          <label><input type="radio" name="half" value="am">ครึ่งเช้า</label>
+          <label><input type="radio" name="half" value="pm">ครึ่งบ่าย</label></div></div>
+        <label class="tg"><input type="checkbox" id="rng">เลือกเป็นช่วงวัน (แตะวันแรกแล้วแตะวันสุดท้าย)</label>
+        <div class="sum"><div class="big" id="sDays">0<small>วัน</small></div><div class="rg" id="sRange">ยังไม่ได้เลือกวันลา</div></div>
+        <label>เหตุผลการลา<textarea id="fReason" maxlength="400" placeholder="ระบุเหตุผลโดยย่อ"></textarea></label>
+        <label>ระหว่างลาติดต่อได้ที่<input id="fContact" maxlength="120" placeholder="เบอร์โทรหรือที่อยู่"></label>
+        <div class="err" id="fErr"></div>
+        <div class="row"><button class="pri" type="submit">ตรวจสอบและยืนยัน</button><button type="button" id="fClear">ล้างวันที่เลือก</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="sec">
+    <header><h2>ส่วนที่ 3 สิทธิคงเหลือปี 2570</h2><span class="sub">นับเฉพาะใบลาที่รออนุมัติและอนุมัติแล้ว</span></header>
+    <div class="bal" id="bal"></div>
+  </section>
+  <section class="sec">
+    <header><h2>ส่วนที่ 4 ประวัติการลา</h2><span class="sub">แตะรายการเพื่อดูรายละเอียดหรือพิมพ์ใบลา</span></header>
+    <div id="hist"></div>
+  </section>
+</section>
+
+<section id="v-admin" hidden>
+  <div class="tiles" id="aTiles"></div>
+  <section class="sec">
+    <header><h2>ใบลาทั้งหมด</h2><span class="sub">แตะรายการเพื่ออนุมัติ แก้ไข หรือลบ</span></header>
+    <div class="grid" style="margin-bottom:14px">
+      <label>ค้นหา<input id="aQ" placeholder="ชื่อ รหัส แผนก หรือเลขที่ใบลา"></label>
+      <label>ประเภท<select id="aT"><option value="">ทุกประเภท</option></select></label>
+      <label>สถานะ<select id="aS"><option value="">ทุกสถานะ</option></select></label>
+      <label>เดือน<select id="aM"><option value="">ทั้งปี</option></select></label>
+    </div>
+    <div id="aList"></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="aRef">รีเฟรชข้อมูล</button><span class="lockline" id="aAt"></span></div>
+  </section>
+  <section class="sec">
+    <header><h2>สรุปรายพนักงาน</h2><span class="sub">วันลาที่ใช้ / สิทธิ · เพิ่มพนักงาน แก้สิทธิพักร้อน และวันหยุด ได้ใน Google Sheet</span></header>
+    <div id="aEmp"></div>
+  </section>
+</section>
+
+<section id="v-rights" hidden>
+  <div class="sec" style="margin-top:0"><header><h2>สิทธิการลาของลูกจ้างตามกฎหมายแรงงานไทย</h2><span class="sub">ข้อมูล ณ ธันวาคม 2569</span></header>
+  <div class="scroll"><table class="law stack"><thead><tr><th>ประเภทการลา</th><th>จำนวนวัน</th><th>ค่าจ้าง</th><th>เงื่อนไขสำคัญ</th><th>อ้างอิง</th></tr></thead><tbody id="lawBody"></tbody></table></div>
+  <div class="note" style="margin-top:20px"><b>หมายเหตุ</b><br>• สิทธิข้างต้นเป็นขั้นต่ำตามกฎหมาย บริษัทกำหนดให้มากกว่านี้ได้ในข้อบังคับเกี่ยวกับการทำงาน<br>• พ.ร.บ.คุ้มครองแรงงาน (ฉบับที่ 9) พ.ศ. 2568 มีผลตั้งแต่ 7 ธันวาคม 2568 ขยายสิทธิลาคลอดเป็น 120 วัน และเพิ่มสิทธิลาดูแลบุตรและลาช่วยภริยาดูแลบุตร โปรดตรวจรายละเอียดจากราชกิจจานุเบกษาหรือกรมสวัสดิการและคุ้มครองแรงงานก่อนใช้อ้างอิงทางกฎหมาย<br>• วันหยุดตามประเพณีต้องไม่น้อยกว่า 13 วันต่อปี รวมวันแรงงานแห่งชาติ (มาตรา 29)</div></div>
+  <div class="sec"><header><h2>วันหยุดบริษัทปี 2570</h2><span class="sub">ไม่นับเป็นวันลา (ยกเว้นลาคลอดที่นับวันหยุดรวมด้วย)</span></header><div class="scroll"><table class="stack"><thead><tr><th>วันที่</th><th>วัน</th><th>ชื่อวันหยุด</th></tr></thead><tbody id="holBody"></tbody></table></div></div>
+</section>
+</div></main>
+<footer class="band"><div class="wrap">แบบบันทึกการลางานประจำปี 2570 · ลิงก์นี้เป็นลิงก์ส่วนตัว โปรดอย่าส่งต่อให้ผู้อื่น</div></footer>
+<div id="ov" role="dialog" aria-modal="true"><div class="box" id="ovBox"></div></div>
+<div id="toast" role="status"></div>
+<div id="mbar"><span id="mbTxt"></span><button type="button" id="mbGo">กรอกใบลา</button></div>
+<div id="print"></div>
+
+<script>
+{
+/* ===== ตั้งค่าเมื่อวางหน้านี้บน GitHub Pages: ใส่ URL ของ Web app (ลงท้ายด้วย /exec) ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwmZG5zIa_IfliLpPriToJ0LaS5vjAJ1boUJlyBhAAVRInfHnOm65q07IGmEnqVce0R/exec';
+/* ======================================================================================= */
+const TK='<?!= k ?>';
+const K=TK.indexOf('<'+'?')===0?(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,''):TK;
+const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+function call(action,p){
+ if(GAS)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||String(e)))).api(K,action,p||null));
+ if(!API_URL)return Promise.reject(new Error('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html'));
+ return fetch(API_URL,{method:'POST',body:JSON.stringify({k:K,action,p:p||null})}).then(r=>{if(!r.ok)throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+r.status+')');return r.json()}).then(j=>{if(!j.ok)throw new Error(j.error);return j.data})}
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Y=2027,BE=2570;
+const MS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const ML=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const DW=['อา','จ','อ','พ','พฤ','ศ','ส'],DWL=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const TYPES=[
+ {k:'sick',n:'ลาป่วย',s:'ป่วย',q:30,c:'#c8102e',qt:'ลาได้เท่าที่ป่วยจริง',pay:'ได้ค่าจ้างไม่เกิน 30 วันทำงานต่อปี',d:'ลาตั้งแต่ 3 วันทำงานขึ้นไป นายจ้างอาจขอใบรับรองแพทย์แผนปัจจุบันชั้นหนึ่งหรือสถานพยาบาลของทางราชการ',law:'มาตรา 32, 57'},
+ {k:'personal',n:'ลากิจธุระอันจำเป็น',s:'กิจ',q:3,c:'#0a4fd6',qt:'ไม่น้อยกว่า 3 วันทำงาน/ปี',pay:'ได้ค่าจ้างไม่เกิน 3 วันทำงานต่อปี',d:'ลาเพื่อทำกิจธุระอันจำเป็นตามข้อบังคับเกี่ยวกับการทำงาน',law:'มาตรา 34, 57/1'},
+ {k:'annual',n:'ลาพักผ่อนประจำปี',s:'พักร้อน',q:6,c:'#00808a',qt:'ไม่น้อยกว่า 6 วันทำงาน/ปี',pay:'ได้ค่าจ้างตามปกติ',d:'สำหรับลูกจ้างที่ทำงานติดต่อกันครบ 1 ปี นายจ้างเป็นผู้กำหนดวันล่วงหน้าหรือตกลงร่วมกัน',law:'มาตรา 30, 56'},
+ {k:'maternity',n:'ลาคลอดบุตร',s:'คลอด',q:120,cal:true,c:'#b5179e',qt:'ไม่เกิน 120 วัน (นับวันหยุดรวม)',pay:'นายจ้างจ่ายไม่เกิน 60 วัน ส่วนที่เหลือรับจากประกันสังคม',d:'สำหรับลูกจ้างหญิงมีครรภ์ นับรวมวันลาเพื่อตรวจครรภ์ก่อนคลอดและวันหยุดที่อยู่ในช่วงลา',law:'มาตรา 41, 59 แก้ไขโดยฉบับที่ 9 พ.ศ. 2568'},
+ {k:'childcare',n:'ลาดูแลบุตรแรกเกิด (บุตรเจ็บป่วย/พิการ)',s:'ดูแลบุตร',q:15,c:'#7a3fd1',qt:'ไม่เกิน 15 วัน',pay:'ได้ค่าจ้างร้อยละ 50',d:'ลาเพิ่มจากลาคลอด กรณีบุตรแรกเกิดเจ็บป่วย พิการ หรือมีความผิดปกติ ต้องมีใบรับรองแพทย์',law:'ฉบับที่ 9 พ.ศ. 2568'},
+ {k:'paternity',n:'ลาช่วยภริยาดูแลบุตรแรกเกิด',s:'ช่วยภริยา',q:15,c:'#3a5ba0',qt:'ไม่เกิน 15 วันทำงาน',pay:'ได้ค่าจ้าง',d:'ลาเพื่อช่วยภริยาดูแลบุตรหลังคลอด',law:'ฉบับที่ 9 พ.ศ. 2568'},
+ {k:'sterile',n:'ลาเพื่อทำหมัน',s:'ทำหมัน',q:null,c:'#8a6d00',qt:'ตามที่แพทย์กำหนด',pay:'ได้ค่าจ้าง',d:'ลาเพื่อทำหมันและลาเพราะเหตุทำหมันตามระยะเวลาที่แพทย์กำหนดและออกใบรับรอง',law:'มาตรา 33, 57'},
+ {k:'military',n:'ลารับราชการทหาร',s:'ทหาร',q:60,c:'#4b5d23',qt:'ตามหมายเรียก',pay:'ได้ค่าจ้างไม่เกิน 60 วันต่อปี',d:'ลาเพื่อตรวจสอบเข้ารับราชการทหาร ฝึกวิชาทหาร หรือทดสอบความพร้อม',law:'มาตรา 35, 58'},
+ {k:'training',n:'ลาฝึกอบรม/พัฒนาความรู้',s:'อบรม',q:30,c:'#d35400',qt:'นายจ้างไม่อนุญาตได้หากเกิน 30 วันหรือ 3 ครั้ง/ปี',pay:'กฎหมายไม่บังคับจ่ายค่าจ้าง',d:'ต้องแจ้งเหตุที่ลาโดยชัดแจ้งพร้อมแสดงหลักฐานให้นายจ้างทราบล่วงหน้า',law:'มาตรา 36'}];
+const T=k=>TYPES.find(t=>t.k===k)||TYPES[1];
+const ST={pending:'รออนุมัติ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ',cancelled:'ยกเลิก'};
+const HALF={full:'เต็มวัน',am:'ครึ่งวันเช้า',pm:'ครึ่งวันบ่าย'};
+let D=null,view='record',busy=false;
+const now=new Date();let month=now.getFullYear()===Y?now.getMonth():0;const sel=new Set();let anchor=null;
+const p2=n=>String(n).padStart(2,'0');
+const key=(m,d)=>`${Y}-${p2(m+1)}-${p2(d)}`;
+const todayK=`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`;
+const dt=k=>{const[y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d)};
+const H=()=>new Map(((D&&D.holidays)||[]).map(h=>[h.d,h.n]));
+const off=(k,h)=>{const w=dt(k).getDay();return w===0||w===6||h.has(k)};
+const fd=k=>{const x=dt(k);return isNaN(x)?String(k):`${x.getDate()} ${MS[x.getMonth()]} ${x.getFullYear()+543}`};
+const fts=s=>{if(!s)return'';const x=new Date(s);if(isNaN(x))return String(s);return `${x.getDate()} ${MS[x.getMonth()]} ${x.getFullYear()+543} ${p2(x.getHours())}:${p2(x.getMinutes())} น.`};
+const fn=n=>Number.isInteger(n)?String(n):Number(n).toFixed(1);
+const active=i=>i.status!=='rejected'&&i.status!=='cancelled';
+function ranges(ds){const a=[...ds].sort();const out=[];let s=null,p=null;const fl=()=>{if(!s)return;const A=dt(s),B=dt(p);out.push(s===p?fd(s):A.getMonth()===B.getMonth()?`${A.getDate()}–${fd(p)}`:`${fd(s)} – ${fd(p)}`)};
+ for(const k of a){if(p&&Math.round((dt(k)-dt(p))/864e5)===1){p=k;continue}fl();s=p=k}fl();return out.join(', ')}
+function count(type,dates,half){if(T(type).cal)return dates.length;const h=H();const n=dates.filter(k=>!off(k,h)).length;return half==='full'?n:n*.5}
+const quota=(t,annual)=>t.k==='annual'&&annual!=null&&annual!==''&&!isNaN(annual)?Number(annual):t.q;
+const used=(items,k)=>items.filter(i=>i.type===k&&active(i)).reduce((s,i)=>s+(+i.days||0),0);
+const tp=k=>`<span class="tp" style="--c:${T(k).c}"><i></i>${esc(T(k).n)}</span>`;
+const st=s=>`<span class="st ${ST[s]?s:'pending'}">${esc(ST[s]||ST.pending)}</span>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+function modal(html){$('#ovBox').innerHTML=html;$('#ov').classList.add('on');const f=$('#ovBox').querySelector('button,input,select,textarea');f&&f.focus()}
+const close=()=>$('#ov').classList.remove('on');
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.dataset.x!==undefined)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+/* ----- static ----- */
+$('#lawBody').innerHTML=TYPES.map(t=>`<tr><td>${tp(t.k)}</td><td><span class="q">${t.q==null?'ตามแพทย์':t.q+' วัน'}</span><br><small>${esc(t.qt)}</small></td><td>${esc(t.pay)}</td><td>${esc(t.d)}</td><td>${esc(t.law)}</td></tr>`).join('');
+$('#fType').innerHTML=TYPES.map(t=>`<option value="${t.k}">${esc(t.n)}</option>`).join('');
+$('#aT').innerHTML+=TYPES.map(t=>`<option value="${t.k}">${esc(t.n)}</option>`).join('');
+$('#aS').innerHTML+=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#aM').innerHTML+=ML.map((m,i)=>`<option value="${i}">${m} ${BE}</option>`).join('');
+
+/* ----- views ----- */
+function show(v){view=v;for(const s of ['record','admin','rights'])$('#v-'+s).hidden=s!==v;
+ document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ $('#mbar').classList.toggle('on',v==='record'&&sel.size>0)}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
+
+/* ----- employee ----- */
+function renderProfile(){const m=D.me||{};
+ $('#prof').innerHTML=[['ชื่อ – นามสกุล',m.name],['รหัสพนักงาน',m.emp],['แผนก / ฝ่าย',m.dept],['ตำแหน่ง',m.pos],['วันเริ่มงาน',m.start?fd(m.start):'-']].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'-')}</dd></div>`).join('')}
+function taken(){const m=new Map();for(const i of D.items||[])if(active(i))for(const k of i.dates||[])m.set(k,i);return m}
+function renderCal(){const h=H(),t=T($('#fType').value),tk=taken();
+ const first=new Date(Y,month,1).getDay(),n=new Date(Y,month+1,0).getDate();
+ let s=DW.map(d=>`<div class="dh">${d}</div>`).join('')+'<div></div>'.repeat(first);
+ for(let d=1;d<=n;d++){const k=key(month,d),o=off(k,h),hn=h.get(k),it=tk.get(k),dis=busy||!!it||(!t.cal&&o);
+  const cls=['d',o?'off':'',sel.has(k)?'sel':'',anchor===k?'anc':'',k===todayK?'today':''].join(' ');
+  s+=`<button type="button" class="${cls}" data-k="${k}" ${dis?'disabled':''} aria-pressed="${sel.has(k)}" aria-label="${d} ${ML[month]} ${BE}${hn?' '+esc(hn):''}${it?' ลาแล้ว '+esc(T(it.type).n):''}"><span class="n">${d}</span>${hn?`<span class="h">${esc(hn)}</span>`:''}${it?`<span class="k" style="--c:${T(it.type).c}">${esc(T(it.type).s)}</span>`:''}</button>`}
+ $('#cal').innerHTML=s;$('#mLabel').textContent=`${ML[month]} ${BE}`;
+ $('#months').innerHTML=MS.map((m,i)=>{const has=[...sel].some(k=>+k.slice(5,7)===i+1);return `<button type="button" data-m="${i}" aria-pressed="${i===month}" aria-label="${ML[i]}">${m}${has?'<b></b>':''}</button>`}).join('');
+ $('#prev').disabled=month===0;$('#next').disabled=month===11;renderSum()}
+const half=()=>document.querySelector('input[name=half]:checked').value;
+function renderSum(){const t=T($('#fType').value),ds=[...sel],n=count(t.k,ds,half());
+ $('#sDays').innerHTML=`${fn(n)}<small>${t.cal?'วัน (นับวันหยุดรวม)':'วันทำงาน'}</small>`;
+ $('#sRange').textContent=ds.length?ranges(ds):'ยังไม่ได้เลือกวันลา';
+ const qv=quota(t,D.me&&D.me.annual),u=used(D.items||[],t.k),over=qv!=null&&u+n>qv;
+ let r=qv==null?`สิทธิ: ${t.qt} · ใช้ไปแล้ว ${fn(u)} วัน`:`สิทธิ ${fn(qv)} วัน · ใช้ไปแล้ว ${fn(u)} · คงเหลือ ${fn(Math.max(0,qv-u))} วัน`;
+ if(over)r+=` — ใบลานี้เกินสิทธิ ${fn(u+n-qv)} วัน (${t.k==='sick'?'ส่วนที่เกินไม่ได้รับค่าจ้าง':'ผู้ดูแลจะพิจารณา'})`;
+ $('#fRule').textContent=r;$('#fRule').style.color=over?'var(--red)':'';
+ $('#mbar').classList.toggle('on',ds.length>0&&view==='record');$('#mbTxt').textContent=`เลือกแล้ว ${ds.length} วัน · ${fn(n)} วันลา`}
+$('#mbGo').onclick=()=>{$('#slip').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('#fReason').focus({preventScroll:true})};
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=b.dataset.k;
+ if($('#rng').checked||e.shiftKey){if(!anchor){anchor=k;renderCal();return}
+  const[a,z]=[anchor,k].sort(),h=H(),t=T($('#fType').value),tk=taken();
+  for(let x=dt(a);x<=dt(z);x.setDate(x.getDate()+1)){const kk=`${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`;if(!tk.has(kk)&&(t.cal||!off(kk,h)))sel.add(kk)}
+  anchor=null}else sel.has(k)?sel.delete(k):sel.add(k);
+ $('#fErr').textContent='';renderCal()});
+$('#months').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){month=+b.dataset.m;renderCal()}});
+$('#prev').onclick=()=>{if(month>0){month--;renderCal()}};$('#next').onclick=()=>{if(month<11){month++;renderCal()}};
+$('#fType').onchange=()=>{const t=T($('#fType').value),h=H();if(!t.cal)for(const k of[...sel])if(off(k,h))sel.delete(k);
+ document.querySelectorAll('input[name=half]').forEach(r=>{r.disabled=!!t.cal;if(t.cal&&r.value==='full')r.checked=true});renderCal()};
+document.querySelectorAll('input[name=half]').forEach(r=>r.onchange=renderSum);
+$('#rng').onchange=()=>{anchor=null;renderCal()};
+$('#fClear').onclick=()=>{sel.clear();anchor=null;renderCal()};
+$('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fErr').textContent=m};const p=D.me||{};
+ const t=T($('#fType').value),ds=[...sel].sort(),hf=t.cal?'full':half(),n=count(t.k,ds,hf);
+ if(!ds.length)return err('กรุณาเลือกวันลาในปฏิทิน');if(!n)return err('วันที่เลือกเป็นวันหยุดทั้งหมด');
+ const reason=$('#fReason').value.trim();if(!reason)return err('กรุณาระบุเหตุผลการลา');
+ const qv=quota(t,p.annual),u=used(D.items||[],t.k),over=qv!=null&&u+n>qv;
+ modal(`<h2>ยืนยันการยื่นใบลา</h2><dl class="kv"><dt>ผู้ลา</dt><dd>${esc(p.name)} (${esc(p.emp)})</dd><dt>ประเภท</dt><dd>${tp(t.k)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(ds))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[hf]}</dd><dt>จำนวน</dt><dd>${fn(n)} ${t.cal?'วัน':'วันทำงาน'}</dd><dt>เหตุผล</dt><dd>${esc(reason)}</dd></dl>
+ ${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(u+n-qv)} วัน</div>`:''}${t.k==='sick'&&n>=3?'<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล</div>':''}
+ <div class="note warn"><label class="tg"><input type="checkbox" id="ack">ข้าพเจ้ารับรองว่าข้อมูลถูกต้อง และทราบว่าเมื่อกดยืนยันแล้ว จะไม่สามารถแก้ไขหรือยกเลิกใบลานี้ได้ด้วยตนเอง</label></div>
+ <div class="err" id="okErr"></div><div class="row"><button class="pri" id="ok" disabled>ยืนยันการลา</button><button data-x>กลับไปแก้ไข</button></div>`);
+ $('#ack').onchange=ev=>{$('#ok').disabled=!ev.target.checked};
+ $('#ok').onclick=async()=>{const b=$('#ok');b.disabled=true;b.textContent='กำลังบันทึก…';busy=true;
+  try{const before=new Set((D.items||[]).map(i=>i.id));D=await call('submit',{type:t.k,dates:ds,half:hf,reason,contact:$('#fContact').value.trim()});
+   sel.clear();$('#fReason').value='';$('#fContact').value='';busy=false;close();render();const nw=(D.items||[]).find(i=>!before.has(i.id));toast('ยื่นใบลาเรียบร้อย'+(nw?' เลขที่ '+nw.no:''))}
+  catch(x){busy=false;b.disabled=false;b.textContent='ยืนยันการลา';$('#okErr').textContent=x.message;renderCal()}}});
+function renderBal(){const an=D.me&&D.me.annual;
+ $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
+  return `<div class="b${ov?' over':''}" style="--c:${t.c}"><div class="t"><span>${esc(t.n)}</span><span>${fn(u)} / ${qv==null?'ตามแพทย์':fn(qv)} วัน</span></div><div class="m"><i style="width:${qv==null?(u?100:0):pct}%"></i></div><div class="s">${qv==null?esc(t.qt):ov?`เกินสิทธิ ${fn(u-qv)} วัน`:`คงเหลือ ${fn(qv-u)} วัน`} · ${esc(t.pay)}</div></div>`}).join('')}
+function table(rows,adm){return `<div class="scroll"><table class="stack"><thead><tr>${adm?'<th>พนักงาน</th>':''}<th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th>จำนวน</th><th>สถานะ</th><th>ยื่นเมื่อ</th></tr></thead><tbody>${rows.map(i=>
+ `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc(i.emp)} ${esc(i.dept)}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
+function renderHist(){const it=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ $('#hist').innerHTML=it.length?table(it):'<div class="empty">ยังไม่มีประวัติการลาในปี 2570</div>'}
+$('#hist').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;const i=(D.items||[]).find(x=>x.id===r.dataset.id);if(i)detail(i)});
+function detail(i){modal(`<h2>ใบลาเลขที่ ${esc(i.no)}</h2><p class="lockline">ยืนยันแล้ว · แก้ไขได้โดยผู้ดูแลระบบเท่านั้น</p><dl class="kv"><dt>ประเภท</dt><dd>${tp(i.type)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(i.dates||[]))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[i.half]||''}</dd><dt>จำนวน</dt><dd>${fn(+i.days||0)} วัน</dd><dt>เหตุผล</dt><dd>${esc(i.reason)}</dd><dt>ติดต่อ</dt><dd>${esc(i.contact||'-')}</dd><dt>สถานะ</dt><dd>${st(i.status)}</dd>${i.note?`<dt>หมายเหตุผู้ดูแล</dt><dd>${esc(i.note)}</dd>`:''}<dt>ยื่นเมื่อ</dt><dd>${esc(fts(i.createdAt))}</dd></dl><div class="row"><button class="pri" id="dPrint">พิมพ์ใบลา</button><button data-x>ปิด</button></div>`);
+ $('#dPrint').onclick=()=>printSlip(i,D.me||{})}
+function printSlip(i,p){const t=T(i.type),r=(a,b)=>`<tr><th>${a}</th><td>${b}</td></tr>`;
+ $('#print').innerHTML=`<header><div><b style="font-size:20px">${esc(D.company)}</b><br><small>ฝ่ายทรัพยากรบุคคล · แบบ HR-01</small></div><div style="text-align:right"><b style="font-size:24px">ใบลา</b><br><small>เลขที่ ${esc(i.no)}</small></div></header>
+ <p>เขียนวันที่ ${esc(fts(i.createdAt))}<br>เรียน ผู้บังคับบัญชา</p><table>${r('ข้าพเจ้า',esc(p.name||i.name))}${r('รหัสพนักงาน',esc(p.emp||i.emp))}${r('ตำแหน่ง / แผนก',esc([p.pos,p.dept||i.dept].filter(Boolean).join(' / ')))}${r('ขอลา',esc(t.n))}${r('วันที่',esc(ranges(i.dates||[])))}${r('ช่วงเวลา',HALF[i.half]||'')}${r('รวม',fn(+i.days||0)+(t.cal?' วัน':' วันทำงาน'))}${r('เนื่องจาก',esc(i.reason))}${r('ระหว่างลาติดต่อได้ที่',esc(i.contact||'-'))}${r('สิทธิตามกฎหมาย',esc(t.qt+' · '+t.pay+' ('+t.law+')'))}${r('สถานะ',esc(ST[i.status]||'')+(i.note?' · '+esc(i.note):''))}</table>
+ <div class="sig"><div>ลงชื่อผู้ลา<br>(${esc(p.name||i.name)})</div><div>ผู้บังคับบัญชา<br>( ........................ )</div><div>ฝ่ายทรัพยากรบุคคล<br>( ........................ )</div></div>
+ <p style="margin-top:24px">ความเห็นผู้บังคับบัญชา &nbsp; ☐ อนุมัติ &nbsp; ☐ ไม่อนุมัติ &nbsp; ...........................................................</p>`;
+ try{window.print()}catch(e){toast('เบราว์เซอร์นี้พิมพ์ไม่ได้')}}
+
+/* ----- admin ----- */
+function renderAdmin(){const rows=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ $('#aTiles').innerHTML=[[(D.emps||[]).filter(e=>e.active).length,'พนักงาน'],[rows.length,'ใบลาทั้งหมด'],[rows.filter(r=>r.status==='pending').length,'รออนุมัติ'],[fn(rows.filter(active).reduce((s,r)=>s+(+r.days||0),0)),'วันลารวม']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ const q=$('#aQ').value.trim().toLowerCase(),ft=$('#aT').value,fs=$('#aS').value,fm=$('#aM').value;
+ const f=rows.filter(r=>(!ft||r.type===ft)&&(!fs||r.status===fs)&&(fm===''||(r.dates||[]).some(k=>+k.slice(5,7)===+fm+1))&&(!q||[r.name,r.emp,r.dept,r.no].join(' ').toLowerCase().includes(q)));
+ $('#aList').innerHTML=f.length?table(f,true):'<div class="empty">ไม่พบใบลาตามเงื่อนไข</div>';
+ const main=['sick','personal','annual'],es=D.emps||[];
+ $('#aEmp').innerHTML=es.length?`<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th>${main.map(k=>`<th>${T(k).s}</th>`).join('')}<th>อื่น ๆ</th></tr></thead><tbody>${es.map(e=>{const its=rows.filter(r=>r.emp===e.emp);
+  return `<tr><td><b>${esc(e.name||'-')}</b>${e.active?'':' <small>(ลาออก)</small>'}<br><small>${esc(e.emp)} · ${esc(e.dept)}</small></td>${main.map(k=>`<td class="num">${fn(used(its,k))} / ${fn(quota(T(k),e.annual))}</td>`).join('')}<td class="num">${fn(TYPES.filter(t=>!main.includes(t.k)).reduce((s,t)=>s+used(its,t.k),0))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ในแท็บ “พนักงาน” ของ Google Sheet</div>';
+ $('#aAt').textContent='ข้อมูล ณ '+fts(new Date().toISOString())}
+['aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
+$('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{D=await call('init');render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
+$('#aList').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)manage(r.dataset.id)});
+function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
+ modal(`<h2>จัดการใบลา ${esc(i.no)}</h2><p>${esc(i.name)} (${esc(i.emp)}) · ยื่นเมื่อ ${esc(fts(i.createdAt))}</p>
+ <div class="row" style="margin-bottom:12px"><button class="pri" data-q="approved">อนุมัติ</button><button data-q="rejected">ไม่อนุมัติ</button></div><div class="grid">
+ <label>ประเภท<select id="eT">${TYPES.map(t=>`<option value="${t.k}"${t.k===i.type?' selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
+ <label>สถานะ<select id="eS">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===i.status?' selected':''}>${v}</option>`).join('')}</select></label>
+ <label>ช่วงเวลา<select id="eH">${Object.entries(HALF).map(([k,v])=>`<option value="${k}"${k===i.half?' selected':''}>${v}</option>`).join('')}</select></label></div>
+ <label style="margin-top:12px">วันที่ลา (ค.ศ. คั่นด้วยจุลภาค)<textarea id="eD">${esc((i.dates||[]).join(', '))}</textarea></label>
+ <label style="margin-top:12px">เหตุผล<textarea id="eR">${esc(i.reason)}</textarea></label>
+ <label style="margin-top:12px">หมายเหตุผู้ดูแล (พนักงานมองเห็น)<input id="eN" value="${esc(i.note||'')}"></label>
+ <div class="err" id="eErr" style="margin-top:8px"></div>
+ <div class="row" style="margin-top:12px"><button class="pri" id="eOk">บันทึกการแก้ไข</button><button id="ePrint">พิมพ์ใบลา</button><button data-x>ปิด</button><button class="danger" id="eDel" style="margin-left:auto">ลบใบลา</button></div>`);
+ const run=async(action,p,msg,btn)=>{btn.disabled=true;$('#eErr').textContent='';try{D=await call(action,p);close();render();toast(msg)}catch(x){btn.disabled=false;$('#eErr').textContent=x.message}};
+ const save=(btn,msg)=>{const ds=[...new Set($('#eD').value.split(/[\s,]+/).filter(Boolean))].sort();
+  if(!ds.length||ds.some(k=>!/^2027-\d\d-\d\d$/.test(k)))return $('#eErr').textContent='วันที่ต้องอยู่ในรูปแบบ 2027-MM-DD';
+  run('update',{id,type:$('#eT').value,status:$('#eS').value,half:$('#eH').value,dates:ds,reason:$('#eR').value.trim(),note:$('#eN').value.trim()},msg,btn)};
+ $('#eOk').onclick=e=>save(e.target,'บันทึกแล้ว');
+ $('#ovBox').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#eS').value=b.dataset.q;save(b,ST[b.dataset.q])});
+ $('#ePrint').onclick=()=>printSlip(i,(D.emps||[]).find(e=>e.emp===i.emp)||{});
+ $('#eDel').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='กดอีกครั้งเพื่อยืนยันการลบถาวร';return}run('remove',{id},'ลบใบลาแล้ว',b)}}
+
+/* ----- render & load ----- */
+function renderHol(){const hs=[...((D&&D.holidays)||[])].sort((a,b)=>a.d<b.d?-1:1);
+ $('#holBody').innerHTML=hs.map(h=>`<tr><td style="white-space:nowrap">${esc(fd(h.d))}</td><td>${isNaN(dt(h.d))?'':DWL[dt(h.d).getDay()]}</td><td>${esc(h.n)}</td></tr>`).join('')}
+function render(){$('#coName').textContent=D.company||'บริษัท ศิวภัทรไฟฟ้า';renderHol();
+ if(D.role==='admin')renderAdmin();else{renderProfile();renderCal();renderBal();renderHist()}}
+(async()=>{
+ if(!K){$('#state').className='note warn';$('#state').textContent='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล';$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
+ try{D=await call('init')}catch(e){$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
+ $('#state').hidden=true;$('#tabs').hidden=false;
+ const adm=D.role==='admin';$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
+ document.querySelector('#tabs [data-v=record]').hidden=adm;document.querySelector('#tabs [data-v=admin]').hidden=!adm;
+ render();show(adm?'admin':'record')})();
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
