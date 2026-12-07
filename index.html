@@ -381,19 +381,22 @@ function renderAdmin(){const rows=[...(D.items||[])].sort((a,b)=>String(b.create
 $('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{D=await call('init');render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
 $('#aList').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)manage(r.dataset.id)});
 function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
- modal(`<h2>จัดการใบลา ${esc(i.no)}</h2><p>${esc(i.name)} (${esc(i.emp)}) · ยื่นเมื่อ ${esc(fts(i.createdAt))}</p>
+ modal(`<h2>จัดการใบลา ${esc(String(i.no||'').replace(/\/\d{4}$/,''))}</h2><p>${esc(i.name)} (${esc(i.emp)}) · ยื่นเมื่อ ${esc(fts(i.createdAt))}</p>
  <div class="row" style="margin-bottom:12px"><button class="pri" data-q="approved">อนุมัติ</button><button data-q="rejected">ไม่อนุมัติ</button></div><div class="grid">
  <label>ประเภท<select id="eT">${TYPES.map(t=>`<option value="${t.k}"${t.k===i.type?' selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
  <label>สถานะ<select id="eS">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===i.status?' selected':''}>${v}</option>`).join('')}</select></label>
  <label>ช่วงเวลา<select id="eH">${Object.entries(HALF).map(([k,v])=>`<option value="${k}"${k===i.half?' selected':''}>${v}</option>`).join('')}</select></label></div>
- <label style="margin-top:12px">วันที่ลา (ค.ศ. คั่นด้วยจุลภาค)<textarea id="eD">${esc((i.dates||[]).join(', '))}</textarea></label>
+ <label style="margin-top:12px">วันที่ลา (วัน/เดือน/ปี พ.ศ. คั่นด้วยจุลภาค เช่น 08/01/2570, 09/01/2570)<textarea id="eD">${esc((i.dates||[]).map(k=>k.slice(8)+'/'+k.slice(5,7)+'/'+(+k.slice(0,4)+543)).join(', '))}</textarea></label>
  <label style="margin-top:12px">เหตุผล<textarea id="eR">${esc(i.reason)}</textarea></label>
  <label style="margin-top:12px">หมายเหตุผู้ดูแล (พนักงานมองเห็น)<input id="eN" value="${esc(i.note||'')}"></label>
  <div class="err" id="eErr" style="margin-top:8px"></div>
  <div class="row" style="margin-top:12px"><button class="pri" id="eOk">บันทึกการแก้ไข</button><button id="ePrint">พิมพ์ใบลา</button><button data-x>ปิด</button><button class="danger" id="eDel" style="margin-left:auto">ลบใบลา</button></div>`);
  const run=async(action,p,msg,btn)=>{btn.disabled=true;$('#eErr').textContent='';try{D=await call(action,p);close();render();toast(msg)}catch(x){btn.disabled=false;$('#eErr').textContent=x.message}};
- const save=(btn,msg)=>{const ds=[...new Set($('#eD').value.split(/[\s,]+/).filter(Boolean))].sort();
-  if(!ds.length||ds.some(k=>!/^2027-\d\d-\d\d$/.test(k)))return $('#eErr').textContent='วันที่ต้องอยู่ในรูปแบบ 2027-MM-DD';
+ const pd=t=>{let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),d,mo,y;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=t.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);if(!m)return null;d=+m[1];mo=+m[2];y=m[3]?+m[3]:2570;if(y<100)y+=2500;if(y>2400)y-=543}
+   const x=new Date(Date.UTC(y,mo-1,d));if(y!==2027||x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return x.toISOString().slice(0,10)};
+ const save=(btn,msg)=>{const raw=$('#eD').value.split(/[\s,]+/).filter(Boolean),ps=raw.map(pd),bad=raw.filter((t,j)=>!ps[j]);
+  if(!raw.length||bad.length)return $('#eErr').textContent='วันที่ไม่ถูกต้อง'+(bad.length?': '+bad.join(', '):'')+' — ใช้รูปแบบ วัน/เดือน/ปี พ.ศ. 2570 เช่น 08/01/2570';
+  const ds=[...new Set(ps)].sort();
   run('update',{id,type:$('#eT').value,status:$('#eS').value,half:$('#eH').value,dates:ds,reason:$('#eR').value.trim(),note:$('#eN').value.trim()},msg,btn)};
  $('#eOk').onclick=e=>save(e.target,'บันทึกแล้ว');
  $('#ovBox').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#eS').value=b.dataset.q;save(b,ST[b.dataset.q])});
