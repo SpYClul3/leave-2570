@@ -208,7 +208,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
       <label>เดือน<select id="aM"><option value="">ทั้งปี</option></select></label>
     </div>
     <div id="aList"></div>
-    <div class="row" style="margin-top:12px"><button type="button" id="aRef">รีเฟรชข้อมูล</button><span class="lockline" id="aAt"></span><span class="lockline">· อัปเดตอัตโนมัติทุก 1 นาที</span></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="aRef">รีเฟรชข้อมูล</button><button type="button" id="aCsv">ดาวน์โหลด CSV</button><span class="lockline" id="aAt"></span><span class="lockline">· อัปเดตอัตโนมัติทุก 1 นาที</span></div>
   </section>
   <section class="sec">
     <header><h2>สรุปรายพนักงาน</h2><span class="sub">วันลาที่ใช้ / สิทธิ · เพิ่มพนักงาน แก้สิทธิพักร้อน และวันหยุด ได้ใน Google Sheet</span></header>
@@ -375,12 +375,21 @@ function renderAdmin(){const rows=[...(D.items||[])].sort((a,b)=>String(b.create
  $('#aNames').innerHTML=es0.map(e=>`<option value="${esc(e.name||'')}">${esc(e.emp)} · ${esc(e.dept||'ไม่ระบุแผนก')}</option>`).join('');
  const fe=eSel.value,q=$('#aQ').value.trim().toLowerCase(),ft=$('#aT').value,fs=$('#aS').value,fm=$('#aM').value;
  const f=rows.filter(r=>(!fe||String(r.emp)===fe)&&(!ft||r.type===ft)&&(!fs||r.status===fs)&&(fm===''||(r.dates||[]).some(k=>+k.slice(5,7)===+fm+1))&&(!q||[r.name,r.emp,r.dept,r.no].join(' ').toLowerCase().includes(q)));
+ aF=f;
  $('#aList').innerHTML=f.length?table(f,true):'<div class="empty">ไม่พบใบลาตามเงื่อนไข</div>';
  const main=['sick','personal','annual'],es=fe?es0.filter(e=>String(e.emp)===fe):es0;
  const cell=(u,q)=>`<td class="num${q!=null&&u>q?' over':''}">${fn(u)} / ${q==null?'–':fn(q)}</td>`;
  $('#aEmp').innerHTML=es.length?`<div class="scroll"><table class="stack sumt"><thead><tr><th>พนักงาน</th>${main.map(k=>`<th class="num">${esc(T(k).n)}</th>`).join('')}<th class="num">ประเภทอื่น</th><th class="num">รออนุมัติ</th><th class="num">รวมวันลา</th></tr></thead><tbody>${es.map(e=>{const its=rows.filter(r=>r.emp===e.emp),other=TYPES.filter(t=>!main.includes(t.k)).reduce((s,t)=>s+used(its,t.k),0);
   return `<tr><td><b>${esc(e.name||'-')}</b>${e.active?'':' <small>(ลาออก)</small>'}<br><small>${esc(e.emp)} · ${esc(e.dept||'ไม่ระบุแผนก')}</small></td>${main.map(k=>cell(used(its,k),quota(T(k),e.annual))).join('')}<td class="num">${fn(other)}</td><td class="num">${its.filter(r=>r.status==='pending').length}</td><td class="num"><b>${fn(its.filter(active).reduce((s,r)=>s+(+r.days||0),0))}</b></td></tr>`}).join('')}</tbody></table></div><p class="lockline" style="margin-top:8px">ตัวเลขแสดง วันที่ใช้ / สิทธิ (นับใบลาที่รออนุมัติและอนุมัติแล้ว) · ตัวเลขสีแดง = เกินสิทธิ</p>`:'<div class="empty">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ในแท็บ “พนักงาน” ของ Google Sheet</div>';
  $('#aAt').textContent='ข้อมูล ณ '+fts(new Date().toISOString())}
+let aF=[];
+$('#aCsv').onclick=()=>{if(!aF.length)return toast('ไม่มีใบลาตามเงื่อนไขที่เลือก');
+ const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const hd=['เลขที่ใบลา','รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','ประเภทการลา','วันที่ลา','ช่วงเวลา','จำนวนวัน','เหตุผล','ติดต่อระหว่างลา','สถานะ','ยื่นเมื่อ','หมายเหตุผู้ดูแล'];
+ const rs=aF.map(i=>[i.no,i.emp,i.name,i.dept,T(i.type).n,ranges(i.dates||[]),HALF[i.half]||'',+i.days||0,i.reason,i.contact,ST[i.status]||i.status,fts(i.createdAt),i.note]);
+ const csv='\ufeff'+[hd,...rs].map(r=>r.map(q).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const d=new Date();a.download=`leave-2570_${d.getFullYear()+543}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),0);setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(`ดาวน์โหลด ${aF.length} รายการ`)};
 ['aE','aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
 $('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{D=await call('init');render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
 $('#aList').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)manage(r.dataset.id)});
