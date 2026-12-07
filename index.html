@@ -161,7 +161,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
 <section id="v-record" hidden>
   <section class="sec" style="margin-top:0">
-    <header><h2>ยื่นใบลางาน</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
+    <header><h2>ใบลางาน</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
     <div class="work">
       <div>
         <div class="months" id="months"></div>
@@ -301,7 +301,7 @@ function show(v){view=v;for(const s of ['record','admin','rights'])$('#v-'+s).hi
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
 
 /* ----- employee ----- */
-function renderProfile(){const m=D.me||{};const t=[m.emp?'รหัส '+m.emp:'',m.dept,m.pos].filter(Boolean).join(' · ');$('#info').textContent=t;$('#info').hidden=!t}
+function renderProfile(){const m=D.me||{};const t=m.pos||'';$('#info').textContent=t;$('#info').hidden=!t}
 function taken(){const m=new Map();for(const i of D.items||[])if(active(i))for(const k of i.dates||[])m.set(k,i);return m}
 function renderCal(){const h=H(),t=T($('#fType').value),tk=taken();
  const first=new Date(Y,month,1).getDay(),n=new Date(Y,month+1,0).getDate();
