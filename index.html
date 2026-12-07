@@ -7,6 +7,11 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>บันทึกการลางาน 2570</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ลางาน 2570">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -233,7 +238,9 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmZG5zIa_IfliLpPriToJ0LaS5vjAJ1boUJlyBhAAVRInfHnOm65q07IGmEnqVce0R/exec';
 /* ======================================================================================= */
 const TK='<?!= k ?>';
-const K=TK.indexOf('<'+'?')===0?(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,''):TK;
+const K=TK.indexOf('<'+'?')===0?(()=>{let q=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
+ try{if(q)localStorage.setItem('leave2570k',q);else q=(localStorage.getItem('leave2570k')||'').replace(/[^A-Za-z0-9]/g,'')}catch(e){}return q})():TK;
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 function call(action,p){
  if(GAS)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||String(e)))).api(K,action,p||null));
