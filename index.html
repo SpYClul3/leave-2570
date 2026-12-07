@@ -144,7 +144,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 <div class="mast"><div class="wrap">
   <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="8" fill="#0a4fd6"/><path d="M25 6 12 25h9l-3 13 14-20h-9z" fill="#fff"/></svg>
   <div class="co"><span id="coName">บริษัท ศิวภัทรไฟฟ้า</span><small>ฝ่ายทรัพยากรบุคคล · แบบ HR-01 แบบบันทึกการลางาน</small></div>
-  <div class="meta"><span class="chip">ปี พ.ศ. 2570</span><span class="chip" id="role">กำลังโหลด…</span></div>
+  <div class="meta"><span class="chip" id="role">กำลังโหลด…</span><span class="chip" id="info" hidden style="white-space:normal"></span></div>
 </div></div>
 <div class="band head"><div class="wrap">
   <h1>บันทึกการลางาน ประจำปี 2570</h1>
@@ -161,11 +161,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
 <section id="v-record" hidden>
   <section class="sec" style="margin-top:0">
-    <header><h2>ส่วนที่ 1 ข้อมูลพนักงาน</h2><span class="lockline"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>ข้อมูลจากฝ่ายบุคคล หากไม่ถูกต้องโปรดแจ้งฝ่ายบุคคล</span></header>
-    <dl class="prof" id="prof"></dl>
-  </section>
-  <section class="sec">
-    <header><h2>ส่วนที่ 2 ยื่นใบลา</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
+    <header><h2>ยื่นใบลางาน</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
     <div class="work">
       <div>
         <div class="months" id="months"></div>
@@ -191,11 +187,11 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     </div>
   </section>
   <section class="sec">
-    <header><h2>ส่วนที่ 3 สิทธิคงเหลือปี 2570</h2><span class="sub">นับเฉพาะใบลาที่รออนุมัติและอนุมัติแล้ว</span></header>
+    <header><h2>สิทธิคงเหลือปี 2570</h2><span class="sub">นับเฉพาะใบลาที่รออนุมัติและอนุมัติแล้ว</span></header>
     <div class="bal" id="bal"></div>
   </section>
   <section class="sec">
-    <header><h2>ส่วนที่ 4 ประวัติการลา</h2><span class="sub">แตะรายการเพื่อดูรายละเอียดหรือพิมพ์ใบลา</span></header>
+    <header><h2>ประวัติการลา</h2><span class="sub">แตะรายการเพื่อดูรายละเอียดหรือพิมพ์ใบลา</span></header>
     <div id="hist"></div>
   </section>
 </section>
@@ -305,8 +301,7 @@ function show(v){view=v;for(const s of ['record','admin','rights'])$('#v-'+s).hi
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
 
 /* ----- employee ----- */
-function renderProfile(){const m=D.me||{};
- $('#prof').innerHTML=[['ชื่อ – นามสกุล',m.name],['รหัสพนักงาน',m.emp],['แผนก / ฝ่าย',m.dept],['ตำแหน่ง',m.pos],['วันเริ่มงาน',m.start?fd(m.start):'-']].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'-')}</dd></div>`).join('')}
+function renderProfile(){const m=D.me||{};const t=[m.emp?'รหัส '+m.emp:'',m.dept,m.pos].filter(Boolean).join(' · ');$('#info').textContent=t;$('#info').hidden=!t}
 function taken(){const m=new Map();for(const i of D.items||[])if(active(i))for(const k of i.dates||[])m.set(k,i);return m}
 function renderCal(){const h=H(),t=T($('#fType').value),tk=taken();
  const first=new Date(Y,month,1).getDay(),n=new Date(Y,month+1,0).getDate();
@@ -413,8 +408,8 @@ function render(){$('#coName').textContent=D.company||'บริษัท ศิ
 (async()=>{
  if(!K){$('#state').className='note warn';$('#state').textContent='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล';$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
  try{D=await call('init')}catch(e){$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
- $('#state').hidden=true;$('#tabs').hidden=false;
- const adm=D.role==='admin';$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
+ $('#state').hidden=true;
+ const adm=D.role==='admin';$('#tabs').hidden=!adm;$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
  document.querySelector('#tabs [data-v=record]').hidden=adm;document.querySelector('#tabs [data-v=admin]').hidden=!adm;
  render();show(adm?'admin':'record');
  if(adm)setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{D=await call('init');renderAdmin()}catch(e){}},60000)})();
