@@ -201,7 +201,8 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
   <section class="sec">
     <header><h2>ใบลาทั้งหมด</h2><span class="sub">แตะรายการเพื่ออนุมัติ แก้ไข หรือลบ</span></header>
     <div class="grid" style="margin-bottom:14px">
-      <label>ค้นหา<input id="aQ" placeholder="ชื่อ รหัส แผนก หรือเลขที่ใบลา"></label>
+      <label>พนักงาน<select id="aE"><option value="">ทุกคน</option></select></label>
+      <label>ค้นหา<input id="aQ" list="aNames" autocomplete="off" placeholder="พิมพ์ชื่อ รหัส แผนก หรือเลขที่ใบลา"><datalist id="aNames"></datalist></label>
       <label>ประเภท<select id="aT"><option value="">ทุกประเภท</option></select></label>
       <label>สถานะ<select id="aS"><option value="">ทุกสถานะ</option></select></label>
       <label>เดือน<select id="aM"><option value="">ทั้งปี</option></select></label>
@@ -353,7 +354,7 @@ function renderBal(){const an=D.me&&D.me.annual;
  $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
   return `<div class="b${ov?' over':''}" style="--c:${t.c}"><div class="t"><span>${esc(t.n)}</span><span>${fn(u)} / ${qv==null?'ตามแพทย์':fn(qv)} วัน</span></div><div class="m"><i style="width:${qv==null?(u?100:0):pct}%"></i></div><div class="s">${qv==null?esc(t.qt):ov?`เกินสิทธิ ${fn(u-qv)} วัน`:`คงเหลือ ${fn(qv-u)} วัน`} · ${esc(t.pay)}</div></div>`}).join('')}
 function table(rows,adm){return `<div class="scroll"><table class="stack"><thead><tr>${adm?'<th>พนักงาน</th>':''}<th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th class="num">จำนวนวัน</th><th>สถานะ</th><th>ยื่นเมื่อ</th></tr></thead><tbody>${rows.map(i=>
- `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc([i.emp,i.dept].filter(Boolean).join(' · '))}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
+ `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc(i.emp)} · ${esc(i.dept||'ไม่ระบุแผนก')}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
 function renderHist(){const it=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  $('#hist').innerHTML=it.length?table(it):'<div class="empty">ยังไม่มีประวัติการลาในปี 2570</div>'}
 $('#hist').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;const i=(D.items||[]).find(x=>x.id===r.dataset.id);if(i)detail(i)});
@@ -369,15 +370,18 @@ function printSlip(i,p){const t=T(i.type),r=(a,b)=>`<tr><th>${a}</th><td>${b}</t
 /* ----- admin ----- */
 function renderAdmin(){const rows=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  $('#aTiles').innerHTML=[[(D.emps||[]).filter(e=>e.active).length,'พนักงาน'],[rows.length,'ใบลาทั้งหมด'],[rows.filter(r=>r.status==='pending').length,'รออนุมัติ'],[fn(rows.filter(active).reduce((s,r)=>s+(+r.days||0),0)),'วันลารวม']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
- const q=$('#aQ').value.trim().toLowerCase(),ft=$('#aT').value,fs=$('#aS').value,fm=$('#aM').value;
- const f=rows.filter(r=>(!ft||r.type===ft)&&(!fs||r.status===fs)&&(fm===''||(r.dates||[]).some(k=>+k.slice(5,7)===+fm+1))&&(!q||[r.name,r.emp,r.dept,r.no].join(' ').toLowerCase().includes(q)));
+ const es0=[...(D.emps||[])].sort((a,b)=>String(a.emp).localeCompare(String(b.emp))),eSel=$('#aE'),cur=eSel.value;
+ eSel.innerHTML='<option value="">ทุกคน</option>'+es0.map(e=>`<option value="${esc(e.emp)}">${esc(e.name||'-')} (${esc(e.emp)})${e.active?'':' – ลาออก'}</option>`).join('');eSel.value=es0.some(e=>String(e.emp)===cur)?cur:'';
+ $('#aNames').innerHTML=es0.map(e=>`<option value="${esc(e.name||'')}">${esc(e.emp)} · ${esc(e.dept||'ไม่ระบุแผนก')}</option>`).join('');
+ const fe=eSel.value,q=$('#aQ').value.trim().toLowerCase(),ft=$('#aT').value,fs=$('#aS').value,fm=$('#aM').value;
+ const f=rows.filter(r=>(!fe||String(r.emp)===fe)&&(!ft||r.type===ft)&&(!fs||r.status===fs)&&(fm===''||(r.dates||[]).some(k=>+k.slice(5,7)===+fm+1))&&(!q||[r.name,r.emp,r.dept,r.no].join(' ').toLowerCase().includes(q)));
  $('#aList').innerHTML=f.length?table(f,true):'<div class="empty">ไม่พบใบลาตามเงื่อนไข</div>';
- const main=['sick','personal','annual'],es=D.emps||[];
+ const main=['sick','personal','annual'],es=fe?es0.filter(e=>String(e.emp)===fe):es0;
  const cell=(u,q)=>`<td class="num${q!=null&&u>q?' over':''}">${fn(u)} / ${q==null?'–':fn(q)}</td>`;
  $('#aEmp').innerHTML=es.length?`<div class="scroll"><table class="stack sumt"><thead><tr><th>พนักงาน</th>${main.map(k=>`<th class="num">${esc(T(k).n)}</th>`).join('')}<th class="num">ประเภทอื่น</th><th class="num">รออนุมัติ</th><th class="num">รวมวันลา</th></tr></thead><tbody>${es.map(e=>{const its=rows.filter(r=>r.emp===e.emp),other=TYPES.filter(t=>!main.includes(t.k)).reduce((s,t)=>s+used(its,t.k),0);
-  return `<tr><td><b>${esc(e.name||'-')}</b>${e.active?'':' <small>(ลาออก)</small>'}<br><small>${esc([e.emp,e.dept,e.pos].filter(Boolean).join(' · '))}</small></td>${main.map(k=>cell(used(its,k),quota(T(k),e.annual))).join('')}<td class="num">${fn(other)}</td><td class="num">${its.filter(r=>r.status==='pending').length}</td><td class="num"><b>${fn(its.filter(active).reduce((s,r)=>s+(+r.days||0),0))}</b></td></tr>`}).join('')}</tbody></table></div><p class="lockline" style="margin-top:8px">ตัวเลขแสดง วันที่ใช้ / สิทธิ (นับใบลาที่รออนุมัติและอนุมัติแล้ว) · ตัวเลขสีแดง = เกินสิทธิ</p>`:'<div class="empty">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ในแท็บ “พนักงาน” ของ Google Sheet</div>';
+  return `<tr><td><b>${esc(e.name||'-')}</b>${e.active?'':' <small>(ลาออก)</small>'}<br><small>${esc(e.emp)} · ${esc(e.dept||'ไม่ระบุแผนก')}</small></td>${main.map(k=>cell(used(its,k),quota(T(k),e.annual))).join('')}<td class="num">${fn(other)}</td><td class="num">${its.filter(r=>r.status==='pending').length}</td><td class="num"><b>${fn(its.filter(active).reduce((s,r)=>s+(+r.days||0),0))}</b></td></tr>`}).join('')}</tbody></table></div><p class="lockline" style="margin-top:8px">ตัวเลขแสดง วันที่ใช้ / สิทธิ (นับใบลาที่รออนุมัติและอนุมัติแล้ว) · ตัวเลขสีแดง = เกินสิทธิ</p>`:'<div class="empty">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ในแท็บ “พนักงาน” ของ Google Sheet</div>';
  $('#aAt').textContent='ข้อมูล ณ '+fts(new Date().toISOString())}
-['aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
+['aE','aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
 $('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{D=await call('init');render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
 $('#aList').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)manage(r.dataset.id)});
 function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
