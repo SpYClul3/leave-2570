@@ -7,11 +7,6 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>บันทึกการลางาน 2570</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ลางาน 2570">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -144,7 +139,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 <div class="mast"><div class="wrap">
   <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="8" fill="#0a4fd6"/><path d="M25 6 12 25h9l-3 13 14-20h-9z" fill="#fff"/></svg>
   <div class="co"><span id="coName">บริษัท ศิวภัทรไฟฟ้า</span><small>ฝ่ายทรัพยากรบุคคล · แบบ HR-01 แบบบันทึกการลางาน</small></div>
-  <div class="meta"><span class="chip" id="role">กำลังโหลด…</span><span class="chip" id="info" hidden style="white-space:normal"></span></div>
+  <div class="meta"><span class="chip">ปี พ.ศ. 2570</span><span class="chip" id="role">กำลังโหลด…</span></div>
 </div></div>
 <div class="band head"><div class="wrap">
   <h1>บันทึกการลางาน ประจำปี 2570</h1>
@@ -161,7 +156,11 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
 <section id="v-record" hidden>
   <section class="sec" style="margin-top:0">
-    <header><h2>ใบลางาน</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
+    <header><h2>ส่วนที่ 1 ข้อมูลพนักงาน</h2><span class="lockline"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>ข้อมูลจากฝ่ายบุคคล หากไม่ถูกต้องโปรดแจ้งฝ่ายบุคคล</span></header>
+    <dl class="prof" id="prof"></dl>
+  </section>
+  <section class="sec">
+    <header><h2>ส่วนที่ 2 ยื่นใบลา</h2><span class="sub">แตะวันที่ในปฏิทินเพื่อเลือกหรือยกเลิก · วันเสาร์–อาทิตย์และวันหยุดบริษัทไม่นับเป็นวันลา</span></header>
     <div class="work">
       <div>
         <div class="months" id="months"></div>
@@ -187,11 +186,11 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     </div>
   </section>
   <section class="sec">
-    <header><h2>สิทธิคงเหลือปี 2570</h2><span class="sub">นับเฉพาะใบลาที่รออนุมัติและอนุมัติแล้ว</span></header>
+    <header><h2>ส่วนที่ 3 สิทธิคงเหลือปี 2570</h2><span class="sub">นับเฉพาะใบลาที่รออนุมัติและอนุมัติแล้ว</span></header>
     <div class="bal" id="bal"></div>
   </section>
   <section class="sec">
-    <header><h2>ประวัติการลา</h2><span class="sub">แตะรายการเพื่อดูรายละเอียดหรือพิมพ์ใบลา</span></header>
+    <header><h2>ส่วนที่ 4 ประวัติการลา</h2><span class="sub">แตะรายการเพื่อดูรายละเอียดหรือพิมพ์ใบลา</span></header>
     <div id="hist"></div>
   </section>
 </section>
@@ -234,9 +233,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmZG5zIa_IfliLpPriToJ0LaS5vjAJ1boUJlyBhAAVRInfHnOm65q07IGmEnqVce0R/exec';
 /* ======================================================================================= */
 const TK='<?!= k ?>';
-const K=TK.indexOf('<'+'?')===0?(()=>{let q=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
- try{if(q)localStorage.setItem('leave2570k',q);else q=(localStorage.getItem('leave2570k')||'').replace(/[^A-Za-z0-9]/g,'')}catch(e){}return q})():TK;
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const K=TK.indexOf('<'+'?')===0?(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,''):TK;
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 function call(action,p){
  if(GAS)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||String(e)))).api(K,action,p||null));
@@ -301,7 +298,8 @@ function show(v){view=v;for(const s of ['record','admin','rights'])$('#v-'+s).hi
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
 
 /* ----- employee ----- */
-function renderProfile(){const m=D.me||{};const t=m.pos||'';$('#info').textContent=t;$('#info').hidden=!t}
+function renderProfile(){const m=D.me||{};
+ $('#prof').innerHTML=[['ชื่อ – นามสกุล',m.name],['รหัสพนักงาน',m.emp],['แผนก / ฝ่าย',m.dept],['ตำแหน่ง',m.pos],['วันเริ่มงาน',m.start?fd(m.start):'-']].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'-')}</dd></div>`).join('')}
 function taken(){const m=new Map();for(const i of D.items||[])if(active(i))for(const k of i.dates||[])m.set(k,i);return m}
 function renderCal(){const h=H(),t=T($('#fType').value),tk=taken();
  const first=new Date(Y,month,1).getDay(),n=new Date(Y,month+1,0).getDate();
@@ -353,7 +351,7 @@ function renderBal(){const an=D.me&&D.me.annual;
  $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
   return `<div class="b${ov?' over':''}" style="--c:${t.c}"><div class="t"><span>${esc(t.n)}</span><span>${fn(u)} / ${qv==null?'ตามแพทย์':fn(qv)} วัน</span></div><div class="m"><i style="width:${qv==null?(u?100:0):pct}%"></i></div><div class="s">${qv==null?esc(t.qt):ov?`เกินสิทธิ ${fn(u-qv)} วัน`:`คงเหลือ ${fn(qv-u)} วัน`} · ${esc(t.pay)}</div></div>`}).join('')}
 function table(rows,adm){return `<div class="scroll"><table class="stack"><thead><tr>${adm?'<th>พนักงาน</th>':''}<th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th class="num">จำนวนวัน</th><th>สถานะ</th><th>ยื่นเมื่อ</th></tr></thead><tbody>${rows.map(i=>
- `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc([i.emp,i.dept].filter(Boolean).join(' · '))}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
+ `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc(i.emp)} · ${esc(i.dept||'ไม่ระบุแผนก')}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
 function renderHist(){const it=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  $('#hist').innerHTML=it.length?table(it):'<div class="empty">ยังไม่มีประวัติการลาในปี 2570</div>'}
 $('#hist').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;const i=(D.items||[]).find(x=>x.id===r.dataset.id);if(i)detail(i)});
@@ -375,7 +373,7 @@ function renderAdmin(){const rows=[...(D.items||[])].sort((a,b)=>String(b.create
  const main=['sick','personal','annual'],es=D.emps||[];
  const cell=(u,q)=>`<td class="num${q!=null&&u>q?' over':''}">${fn(u)} / ${q==null?'–':fn(q)}</td>`;
  $('#aEmp').innerHTML=es.length?`<div class="scroll"><table class="stack sumt"><thead><tr><th>พนักงาน</th>${main.map(k=>`<th class="num">${esc(T(k).n)}</th>`).join('')}<th class="num">ประเภทอื่น</th><th class="num">รออนุมัติ</th><th class="num">รวมวันลา</th></tr></thead><tbody>${es.map(e=>{const its=rows.filter(r=>r.emp===e.emp),other=TYPES.filter(t=>!main.includes(t.k)).reduce((s,t)=>s+used(its,t.k),0);
-  return `<tr><td><b>${esc(e.name||'-')}</b>${e.active?'':' <small>(ลาออก)</small>'}<br><small>${esc([e.emp,e.dept,e.pos].filter(Boolean).join(' · '))}</small></td>${main.map(k=>cell(used(its,k),quota(T(k),e.annual))).join('')}<td class="num">${fn(other)}</td><td class="num">${its.filter(r=>r.status==='pending').length}</td><td class="num"><b>${fn(its.filter(active).reduce((s,r)=>s+(+r.days||0),0))}</b></td></tr>`}).join('')}</tbody></table></div><p class="lockline" style="margin-top:8px">ตัวเลขแสดง วันที่ใช้ / สิทธิ (นับใบลาที่รออนุมัติและอนุมัติแล้ว) · ตัวเลขสีแดง = เกินสิทธิ</p>`:'<div class="empty">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ในแท็บ “พนักงาน” ของ Google Sheet</div>';
+  return `<tr><td><b>${esc(e.name||'-')}</b>${e.active?'':' <small>(ลาออก)</small>'}<br><small>${esc(e.emp)} · ${esc(e.dept||'ไม่ระบุแผนก')}</small></td>${main.map(k=>cell(used(its,k),quota(T(k),e.annual))).join('')}<td class="num">${fn(other)}</td><td class="num">${its.filter(r=>r.status==='pending').length}</td><td class="num"><b>${fn(its.filter(active).reduce((s,r)=>s+(+r.days||0),0))}</b></td></tr>`}).join('')}</tbody></table></div><p class="lockline" style="margin-top:8px">ตัวเลขแสดง วันที่ใช้ / สิทธิ (นับใบลาที่รออนุมัติและอนุมัติแล้ว) · ตัวเลขสีแดง = เกินสิทธิ</p>`:'<div class="empty">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ในแท็บ “พนักงาน” ของ Google Sheet</div>';
  $('#aAt').textContent='ข้อมูล ณ '+fts(new Date().toISOString())}
 ['aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
 $('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{D=await call('init');render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
@@ -408,8 +406,8 @@ function render(){$('#coName').textContent=D.company||'บริษัท ศิ
 (async()=>{
  if(!K){$('#state').className='note warn';$('#state').textContent='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล';$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
  try{D=await call('init')}catch(e){$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
- $('#state').hidden=true;
- const adm=D.role==='admin';$('#tabs').hidden=!adm;$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
+ $('#state').hidden=true;$('#tabs').hidden=false;
+ const adm=D.role==='admin';$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
  document.querySelector('#tabs [data-v=record]').hidden=adm;document.querySelector('#tabs [data-v=admin]').hidden=!adm;
  render();show(adm?'admin':'record');
  if(adm)setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{D=await call('init');renderAdmin()}catch(e){}},60000)})();
