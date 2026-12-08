@@ -88,6 +88,7 @@ function folder_() {
 /* ---------- actions ---------- */
 function handle_(k, action, p) {
   const ss = SpreadsheetApp.openById(SHEET_ID);
+  if (action === 'init') return fastInit_(ss, k);
   const me = who_(ss, k);
   if (action === 'list') return list_(ss, me);
   if (action === 'attach') return attach_(ss, me, p);
@@ -129,6 +130,63 @@ function attach_(ss, me, p) {
     lock.releaseLock();
   }
   return list_(ss, me);
+}
+
+/* ---------- โหลดข้อมูลเริ่มต้นแบบเร็ว (อ่านอย่างเดียว) ----------
+ * หน้าเว็บแสดงข้อมูลนี้ก่อน แล้วแทนที่ด้วยข้อมูลจาก Code.gs เดิมเสมอ
+ * การยื่นลา/อนุมัติ/แก้ไข ยังทำผ่าน Code.gs เท่านั้น */
+const TYPE_KEY_ = { 'ลาป่วย': 'sick', 'ลากิจธุระอันจำเป็น': 'personal', 'ลาพักผ่อนประจำปี': 'annual', 'ลาคลอดบุตร': 'maternity',
+  'ลาดูแลบุตรแรกเกิด (บุตรเจ็บป่วย/พิการ)': 'childcare', 'ลาช่วยภริยาดูแลบุตรแรกเกิด': 'paternity', 'ลาเพื่อทำหมัน': 'sterile',
+  'ลารับราชการทหาร': 'military', 'ลาฝึกอบรม/พัฒนาความรู้': 'training' };
+const HALF_KEY_ = { 'เต็มวัน': 'full', 'ครึ่งวันเช้า': 'am', 'ครึ่งวันบ่าย': 'pm' };
+const ST_KEY_ = { 'รออนุมัติ': 'pending', 'อนุมัติแล้ว': 'approved', 'ไม่อนุมัติ': 'rejected', 'ยกเลิก': 'cancelled' };
+const ce_ = v => { const m = String(v).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if (!m) return String(v).trim();
+  const y = +m[1] > 2400 ? +m[1] - 543 : +m[1]; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); };
+const iso_ = v => v instanceof Date && !isNaN(v) ? v.toISOString() : String(v || '');
+const num_ = v => v === '' || v == null || isNaN(v) ? null : Number(v);
+
+function fastInit_(ss, k) {
+  k = k.replace(/[^A-Za-z0-9]/g, '');
+  const cache = CacheService.getScriptCache();
+  let base = cache.get('fast_base');
+  if (base) base = JSON.parse(base);
+  else {
+    const set = ss.getSheetByName('ตั้งค่า').getDataRange().getDisplayValues();
+    const val = n => (set.find(r => String(r[0]).indexOf(n) === 0) || [])[1] || '';
+    const emp = ss.getSheetByName('พนักงาน').getDataRange().getDisplayValues();
+    const hol = ss.getSheetByName('วันหยุด').getDataRange().getDisplayValues().slice(1).filter(r => r[0]);
+    base = {
+      company: val('ชื่อบริษัท') || 'บริษัท ศิวภัทรไฟฟ้า', admin: String(val('รหัสผู้ดูแลระบบ')).trim(),
+      holidays: hol.map(r => ({ d: ce_(r[0]), n: String(r[1]).trim() })),
+      emps: emp.slice(1).filter(r => String(r[0]).trim()).map(r => ({ emp: empId_(r[0]), name: String(r[1]).trim(), dept: String(r[2]).trim(),
+        pos: String(r[3]).trim(), start: ce_(r[4]), tel: String(r[5]).trim(), annual: num_(r[6]), active: !String(r[7]).trim() || String(r[7]).trim() === 'ทำงาน',
+        k: String(r[8]).trim() }))
+    };
+    cache.put('fast_base', JSON.stringify(base), 60);
+  }
+  let me = null, role = '';
+  if (k.length >= 20 && k === base.admin) role = 'admin';
+  else { me = base.emps.find(e => e.k && e.k === k && e.active); if (me) role = 'employee'; }
+  if (!role) throw new Error('ลิงก์นี้ไม่ถูกต้องหรือถูกยกเลิกแล้ว กรุณาติดต่อฝ่ายบุคคล');
+  const lv = ss.getSheetByName('ใบลา').getDataRange().getValues();
+  const deptOf = {}; base.emps.forEach(e => { deptOf[e.emp] = e.dept; });
+  let items = lv.slice(1).filter(r => r[14]).map(r => ({
+    no: String(r[0]), emp: empId_(r[1]), name: String(r[2]), dept: String(r[3] || deptOf[empId_(r[1])] || ''),
+    type: TYPE_KEY_[String(r[4]).trim()] || 'personal', typeName: String(r[4]).trim(),
+    dates: String(r[5] instanceof Date ? Utilities.formatDate(r[5], 'Asia/Bangkok', 'yyyy-MM-dd') : r[5]).split(/[\s,]+/).filter(Boolean).map(ce_),
+    half: HALF_KEY_[String(r[6]).trim()] || 'full', days: Number(r[7]) || 0, reason: String(r[8]), contact: String(r[9]),
+    status: ST_KEY_[String(r[10]).trim()] || 'pending', createdAt: iso_(r[11]), note: String(r[12]), editedAt: iso_(r[13]), id: String(r[14])
+  }));
+  const out = { company: base.company, holidays: base.holidays, role: role };
+  if (role === 'admin') {
+    out.items = items;
+    out.emps = base.emps.map(e => ({ emp: e.emp, name: e.name, dept: e.dept, pos: e.pos, start: e.start, annual: e.annual, active: e.active }));
+  } else {
+    out.me = { emp: me.emp, name: me.name, dept: me.dept, pos: me.pos, start: me.start, tel: me.tel, annual: me.annual };
+    out.items = items.filter(i => i.emp === me.emp);
+  }
+  out.att = list_(ss, role === 'admin' ? { role: 'admin' } : { role: 'employee', emp: me.emp });
+  return out;
 }
 
 /** ผู้ดูแลเท่านั้น: ย้ายไฟล์ไปถังขยะ (กู้คืนได้ 30 วัน) และลบรายการออกจากแท็บ */
