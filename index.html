@@ -202,6 +202,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
 <section id="v-admin" hidden>
   <div class="tiles" id="aTiles"></div>
+  <div class="note" id="pushBox" hidden></div>
   <section class="sec">
     <header><h2>ใบลาทั้งหมด</h2><span class="sub">แตะรายการเพื่ออนุมัติ แก้ไข หรือลบ</span></header>
     <div class="grid" style="margin-bottom:14px">
@@ -379,7 +380,7 @@ $('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fE
  $('#ack').onchange=ev=>{$('#ok').disabled=!ev.target.checked};
  $('#ok').onclick=async()=>{const b=$('#ok');b.disabled=true;b.textContent='กำลังบันทึก…';busy=true;
   try{const before=new Set((D.items||[]).map(i=>i.id));D=await call('submit',{type:t.k,dates:ds,half:hf,reason,contact:$('#fContact').value.trim()});
-   sel.clear();$('#fReason').value='';$('#fContact').value='';busy=false;close();render();const nw=(D.items||[]).find(i=>!before.has(i.id));toast('ยื่นใบลาเรียบร้อย'+(nw?' เลขที่ '+nw.no:''))}
+   sel.clear();$('#fReason').value='';$('#fContact').value='';busy=false;close();render();const nw=(D.items||[]).find(i=>!before.has(i.id));toast('ยื่นใบลาเรียบร้อย'+(nw?' เลขที่ '+nw.no:''));if(ATT_URL)attCall('notify').catch(()=>{})}
   catch(x){busy=false;b.disabled=false;b.textContent='ยืนยันการลา';$('#okErr').textContent=x.message;renderCal()}}});
 function renderBal(){const an=D.me&&D.me.annual;
  $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
@@ -449,6 +450,27 @@ function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
  $('#ePrint').onclick=()=>printSlip(i,(D.emps||[]).find(e=>e.emp===i.emp)||{});
  $('#eDel').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='กดอีกครั้งเพื่อยืนยันการลบถาวร';return}run('remove',{id},'ลบใบลาแล้ว',b)}}
 
+/* ----- แจ้งเตือนบนมือถือผู้ดูแล ----- */
+const b64k=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushReg(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return null;return navigator.serviceWorker.ready}
+async function renderPush(){const box=$('#pushBox');if(!ATT_URL||!D||D.role!=='admin')return;box.hidden=false;
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const reg=await pushReg().catch(()=>null);
+ if(!reg){box.innerHTML=ios&&!standalone?'🔔 <b>แจ้งเตือนเมื่อมีใบลาใหม่:</b> บน iPhone ต้องติดตั้งหน้านี้เป็นแอปก่อน (Safari → ปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม) แล้วเปิดจากไอคอน จึงจะเปิดการแจ้งเตือนได้ (iOS 16.4 ขึ้นไป)':'🔔 เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน กรุณาใช้ Chrome (Android/คอม) หรือแอปบนหน้าจอโฮม (iPhone)';return}
+ const sub=await reg.pushManager.getSubscription();const on=sub&&Notification.permission==='granted';
+ if(Notification.permission==='denied'){box.innerHTML='🔕 การแจ้งเตือนถูกปิดไว้ในการตั้งค่าของเครื่อง เปิดได้ที่ ตั้งค่า → การแจ้งเตือน → ลางาน 2570 (หรือ Chrome → การตั้งค่าเว็บไซต์)';return}
+ box.innerHTML=on?'🔔 <b>เปิดการแจ้งเตือนบนเครื่องนี้แล้ว</b> — จะเด้งเตือนเมื่อพนักงานยื่นลาหรือแนบใบรับรองแพทย์ <span class="row" style="display:inline-flex;margin-left:8px"><button type="button" id="pTest">ทดสอบ</button><button type="button" id="pOff">ปิด</button></span>'
+  :'🔔 <b>รับแจ้งเตือนเมื่อมีใบลาใหม่</b> เด้งบนหน้าจอเหมือนแอปทั่วไป <button type="button" class="pri" id="pOn" style="margin-left:8px">เปิดการแจ้งเตือนบนเครื่องนี้</button>';
+ const on1=$('#pOn'),t=$('#pTest'),off=$('#pOff');
+ if(on1)on1.onclick=async()=>{on1.disabled=true;on1.textContent='กำลังเปิด…';try{
+  if(await Notification.requestPermission()!=='granted')throw new Error('ไม่ได้รับอนุญาตให้แจ้งเตือน');
+  const {key}=await attCall('vapid');const s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64k(key)});
+  await attCall('subscribe',{sub:s.toJSON()});
+  await (await caches.open('leave2570-cfg')).put('cfg',new Response(JSON.stringify({att:ATT_URL,k:K,url:'./?k='+K,seen:Date.now()})));
+  toast('เปิดการแจ้งเตือนแล้ว');renderPush()}catch(e){toast(e.message);renderPush()}};
+ if(t)t.onclick=async()=>{t.disabled=true;try{const r=await attCall('testpush');toast('ส่งทดสอบแล้ว ('+r.devices+' เครื่อง) รอสักครู่')}catch(e){toast(e.message)}t.disabled=false};
+ if(off)off.onclick=async()=>{off.disabled=true;try{await attCall('unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe()}catch(e){}toast('ปิดการแจ้งเตือนบนเครื่องนี้แล้ว');renderPush()}}
+
 /* ----- render & load ----- */
 function renderHol(){const hs=[...((D&&D.holidays)||[])].sort((a,b)=>a.d<b.d?-1:1);
  $('#holBody').innerHTML=hs.map(h=>`<tr><td style="white-space:nowrap">${esc(fd(h.d))}</td><td>${isNaN(dt(h.d))?'':DWL[dt(h.d).getDay()]}</td><td>${esc(h.n)}</td></tr>`).join('')}
@@ -472,6 +494,7 @@ function render(){$('#coName').textContent=D.company||'บริษัท ศิ
   $('#state').hidden=false;$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
  FRESH=true;$('#sync').hidden=true;save();
  if(booted)render();else boot();
+ if(D.role==='admin')renderPush();
  if(D.role==='admin')setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{[D]=await Promise.all([call('init'),loadAtt()]);save();renderAdmin()}catch(e){}},60000)})();
 }
 </script>

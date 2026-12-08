@@ -1,4 +1,4 @@
-// ทำให้ติดตั้งเป็นแอปได้ ข้อมูลทั้งหมดยังดึงสดจากเซิร์ฟเวอร์ทุกครั้ง
+// ทำให้ติดตั้งเป็นแอปได้ และรับแจ้งเตือนสำหรับผู้ดูแล (ข้อมูลทั้งหมดยังดึงสดจากเซิร์ฟเวอร์ทุกครั้ง)
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
@@ -7,4 +7,39 @@ self.addEventListener('fetch', e => {
       '<meta charset="utf-8"><body style="font-family:sans-serif;padding:2em">ไม่มีอินเทอร์เน็ต กรุณาเชื่อมต่อแล้วลองใหม่</body>',
       {headers: {'Content-Type': 'text/html; charset=utf-8'}})));
   }
+});
+
+async function cfg() {
+  try { const r = await (await caches.open('leave2570-cfg')).match('cfg'); return r ? await r.json() : null; } catch (e) { return null; }
+}
+
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const c = await cfg();
+  let title = 'ระบบลางาน 2570', body = 'มีรายการใหม่ แตะเพื่อดู', count = 0;
+  if (c && c.att && c.k) {
+    try {
+      const r = await fetch(c.att, {method: 'POST', body: JSON.stringify({k: c.k, action: 'inbox'})});
+      const j = await r.json();
+      const ev = (j.ok && j.data) || [];
+      const fresh = ev.filter(x => x.at > (c.seen || 0));
+      const list = fresh.length ? fresh : ev.slice(0, 1);
+      if (list.length) { body = list.map(x => x.text).join('\n'); count = list.length; }
+      if (ev.length) { c.seen = ev[0].at; await (await caches.open('leave2570-cfg')).put('cfg', new Response(JSON.stringify(c))); }
+    } catch (x) {}
+  }
+  if (count > 1) title += ' · ' + count + ' รายการ';
+  await self.registration.showNotification(title, {
+    body, tag: 'leave2570', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png',
+    data: {url: c && c.url ? c.url : './'}
+  });
+})()));
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
+    for (const w of all) if (w.url.startsWith(self.registration.scope)) { await w.focus(); try { w.navigate(url); } catch (x) {} return; }
+    await self.clients.openWindow(url);
+  })());
 });
