@@ -298,10 +298,12 @@ function shrink(file){return new Promise(res=>{if(!/^image\/(jpeg|png|webp)$/.te
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้'));r.readAsDataURL(blob)});
 function attSection(i,adm){if(!ATT_URL||i.type!=='sick')return'';const fs=attOf(i.id);
  if(ATT==null)return '<div class="attbox"><h3>ใบรับรองแพทย์</h3><p class="lockline">ยังเชื่อมต่อระบบแนบไฟล์ไม่ได้ กรุณาลองใหม่ภายหลัง</p></div>';
- const list=fs.length?`<ul>${fs.map(a=>`<li>${adm&&a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.file)}</a>`:esc(a.file)} <small class="lockline">· ${esc(a.at)}</small></li>`).join('')}</ul>`:'<p class="lockline">ยังไม่ได้แนบไฟล์</p>';
+ const list=fs.length?`<ul>${fs.map(a=>`<li>${adm&&a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.file)}</a>`:esc(a.file)} <small class="lockline">· ${esc(a.at)}</small>${adm&&a.fid?` <button type="button" class="danger" data-rm="${esc(a.fid)}" style="padding:2px 10px;font-size:13px">ลบ</button>`:''}</li>`).join('')}</ul>`:'<p class="lockline">ยังไม่ได้แนบไฟล์</p>';
  const can=active(i)&&fs.length<5;
  return `<div class="attbox"><h3>ใบรับรองแพทย์</h3>${list}${can?`<label>แนบไฟล์ (ถ่ายรูปหรือเลือกไฟล์ รูปภาพ / PDF ไม่เกิน 8 MB)<input type="file" id="atFile" accept="image/*,application/pdf"></label><div class="err" id="atErr"></div><div class="row" style="margin-top:8px"><button type="button" class="pri" id="atUp" disabled>อัปโหลดใบรับรองแพทย์</button></div>`:''}${adm&&fs.length?'<p class="lockline">ไฟล์เก็บในโฟลเดอร์ Google Drive "ใบรับรองแพทย์ 2570" เปิดได้เฉพาะบัญชีเจ้าของระบบ</p>':''}</div>`}
-function bindAtt(i,after){const f=$('#atFile'),b=$('#atUp');if(!f)return;f.onchange=()=>{b.disabled=!f.files.length;$('#atErr').textContent=''};
+function bindAtt(i,after){$('#ovBox').querySelectorAll('[data-rm]').forEach(x=>x.onclick=async()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent='กดอีกครั้งเพื่อยืนยันลบ';return}
+  x.disabled=true;try{ATT=await attCall('remove',{fid:x.dataset.rm});toast('ลบไฟล์แล้ว (กู้คืนได้จากถังขยะ Drive 30 วัน)');after()}catch(e){x.disabled=false;toast(e.message)}});
+ const f=$('#atFile'),b=$('#atUp');if(!f)return;f.onchange=()=>{b.disabled=!f.files.length;$('#atErr').textContent=''};
  b.onclick=async()=>{const file=f.files[0];if(!file)return;const err=m=>{$('#atErr').textContent=m};
   if(!/^image\/|^application\/pdf$/.test(file.type||'')&&!/\.(heic|heif)$/i.test(file.name))return err('รองรับเฉพาะรูปภาพหรือ PDF');
   b.disabled=true;f.disabled=true;b.textContent='กำลังอัปโหลด…';

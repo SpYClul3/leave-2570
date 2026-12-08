@@ -68,7 +68,7 @@ function tab_(ss) {
 
 function rows_(ss) {
   const v = tab_(ss).getDataRange().getDisplayValues().slice(1);
-  return v.filter(r => r[6]).map(r => ({ at: r[0], no: r[1], emp: empId_(r[2]), name: r[3], file: r[4], url: r[5], leave: r[6] }));
+  return v.filter(r => r[6]).map(r => ({ at: r[0], no: r[1], emp: empId_(r[2]), name: r[3], file: r[4], url: r[5], leave: r[6], fid: r[7] }));
 }
 
 function leave_(ss, id) {
@@ -91,6 +91,7 @@ function handle_(k, action, p) {
   const me = who_(ss, k);
   if (action === 'list') return list_(ss, me);
   if (action === 'attach') return attach_(ss, me, p);
+  if (action === 'remove') return remove_(ss, me, p);
   throw new Error('คำสั่งไม่ถูกต้อง');
 }
 
@@ -123,6 +124,35 @@ function attach_(ss, me, p) {
     const log = ss.getSheetByName('ประวัติการแก้ไข');
     if (log) log.appendRow([Utilities.formatDate(now, 'Asia/Bangkok', 'd/M/yyyy, HH:mm:ss'),
       me.role === 'admin' ? 'ผู้ดูแลระบบ' : 'พนักงาน ' + me.emp, lv.no, 'แนบใบรับรองแพทย์ ' + fname]);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return list_(ss, me);
+}
+
+/** ผู้ดูแลเท่านั้น: ย้ายไฟล์ไปถังขยะ (กู้คืนได้ 30 วัน) และลบรายการออกจากแท็บ */
+function remove_(ss, me, p) {
+  if (me.role !== 'admin') throw new Error('ลบไฟล์ได้เฉพาะผู้ดูแลระบบ');
+  const fid = String(p.fid || '').trim();
+  if (!fid) throw new Error('ไม่ได้ระบุไฟล์');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    let f = null;
+    try { f = DriveApp.getFileById(fid); } catch (e) { f = null; }
+    if (f) {
+      const folder = folder_().getId(), ps = f.getParents();
+      let inside = false;
+      while (ps.hasNext()) if (ps.next().getId() === folder) inside = true;
+      if (!inside) throw new Error('ไฟล์นี้ไม่ได้อยู่ในโฟลเดอร์ใบรับรองแพทย์');
+      f.setTrashed(true);
+    }
+    const sh = tab_(ss), v = sh.getDataRange().getDisplayValues();
+    let no = '';
+    for (let i = v.length - 1; i >= 1; i--) if (v[i][7] === fid) { no = v[i][1]; sh.deleteRow(i + 1); }
+    const log = ss.getSheetByName('ประวัติการแก้ไข');
+    if (log && (f || no)) log.appendRow([Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M/yyyy, HH:mm:ss'), 'ผู้ดูแลระบบ', no, 'ลบใบรับรองแพทย์ ' + (f ? f.getName() : fid)]);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
