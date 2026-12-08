@@ -458,14 +458,16 @@ function render(){$('#coName').textContent=D.company||'บริษัท ศิ
  if(!K){$('#state').className='note warn';$('#state').textContent='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล';$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
  /* แสดงข้อมูลที่จำไว้ในเครื่องทันที แล้วอัปเดตจากเซิร์ฟเวอร์ตามหลัง */
  const CK='leave2570d_'+K.slice(0,12),save=()=>{try{localStorage.setItem(CK,JSON.stringify({D,A:ATT}))}catch(e){}};
- const pInit=call('init'),pAtt=loadAtt();let booted=false;
+ const pInit=call('init'),pAtt=loadAtt(),pFast=ATT_URL?attCall('init').catch(()=>null):Promise.resolve(null);let booted=false,done=false;
  const boot=()=>{booted=true;$('#state').hidden=true;
   const adm=D.role==='admin';$('#tabs').hidden=!adm;$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
   document.querySelector('#tabs [data-v=record]').hidden=adm;document.querySelector('#tabs [data-v=admin]').hidden=!adm;
   render();show(adm?'admin':'record')};
  try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.D&&c.D.role){D=c.D;ATT=c.A||null;$('#sync').hidden=false;boot()}}catch(e){}
+ /* ข้อมูลเบื้องต้นแบบเร็ว (อ่านอย่างเดียว) ใช้แสดงก่อนเมื่อยังไม่มีข้อมูลในเครื่อง */
+ pFast.then(f=>{if(!f||booted||done||!f.role)return;ATT=f.att||ATT;delete f.att;D=f;$('#sync').hidden=false;boot()});
  pAtt.then(()=>{if(!D)return;save();if(booted)D.role==='admin'?renderAdmin():renderHist()});
- try{D=await pInit}catch(e){try{localStorage.removeItem(CK)}catch(x){}
+ try{D=await pInit;done=true}catch(e){done=true;try{localStorage.removeItem(CK)}catch(x){}
   for(const v of ['record','admin','rights'])$('#v-'+v).hidden=true;$('#tabs').hidden=true;$('#sync').hidden=true;
   $('#state').hidden=false;$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
  FRESH=true;$('#sync').hidden=true;save();
