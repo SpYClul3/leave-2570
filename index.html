@@ -40,6 +40,8 @@ h1{font-size:clamp(28px,4vw,44px);font-weight:700}h2{font-size:22px;font-weight:
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .note{border:1px solid var(--line);background:var(--paper);padding:12px 16px;border-radius:6px;margin-bottom:18px}
 .note.warn{border-color:var(--red);background:var(--redbg)}
+.att{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid}.att.ok{color:#0b6b3a;border-color:#0b6b3a;background:#e9f7ef}.att.no{color:var(--red);border-color:var(--red);background:var(--redbg)}
+.attbox{border:1px dashed var(--line);border-radius:6px;padding:12px 14px;margin:4px 0 16px}.attbox h3{font-size:16px;margin-bottom:6px}.attbox ul{margin:6px 0 10px;padding-left:20px}.attbox input[type=file]{max-width:100%}
 .sec{margin-top:34px}.sec>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:10px;margin-bottom:14px}
 .sec>header .sub{color:var(--mute);font-size:14px}
 .grid{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
@@ -233,6 +235,8 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 {
 /* ===== ตั้งค่าเมื่อวางหน้านี้บน GitHub Pages: ใส่ URL ของ Web app (ลงท้ายด้วย /exec) ===== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmZG5zIa_IfliLpPriToJ0LaS5vjAJ1boUJlyBhAAVRInfHnOm65q07IGmEnqVce0R/exec';
+/* URL ของ Web app แนบใบรับรองแพทย์ (apps-script/Upload.gs) — เว้นว่างเพื่อปิดฟีเจอร์ */
+const ATT_URL = '';
 /* ======================================================================================= */
 const TK='<?!= k ?>';
 const K=TK.indexOf('<'+'?')===0?(()=>{let q=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
@@ -244,6 +248,10 @@ function call(action,p){
  if(!API_URL)return Promise.reject(new Error('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html'));
  return fetch(API_URL,{method:'POST',body:JSON.stringify({k:K,action,p:p||null})}).then(r=>{if(!r.ok)throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+r.status+')');return r.json()}).then(j=>{if(!j.ok)throw new Error(j.error);return j.data})}
 
+function attCall(action,p){return fetch(ATT_URL,{method:'POST',body:JSON.stringify({k:K,action,p:p||null})}).then(r=>{if(!r.ok)throw new Error('เชื่อมต่อระบบแนบไฟล์ไม่ได้ ('+r.status+')');return r.json()}).then(j=>{if(!j.ok)throw new Error(j.error);return j.data})}
+let ATT=null;
+async function loadAtt(){if(!ATT_URL)return;try{ATT=await attCall('list')}catch(e){ATT=null}}
+const attOf=id=>(ATT||[]).filter(a=>a.leave===id);
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Y=2027,BE=2570;
@@ -282,6 +290,25 @@ const quota=(t,annual)=>t.k==='annual'&&annual!=null&&annual!==''&&!isNaN(annual
 const used=(items,k)=>items.filter(i=>i.type===k&&active(i)).reduce((s,i)=>s+(+i.days||0),0);
 const tp=k=>`<span class="tp" style="--c:${T(k).c}"><i></i>${esc(T(k).n)}</span>`;
 const st=s=>`<span class="st ${ST[s]?s:'pending'}">${esc(ST[s]||ST.pending)}</span>`;
+function attBadge(i){if(ATT==null||i.type!=='sick')return'';const n=attOf(i.id).length;
+ return n?`<br><span class="att ok">📎 ใบรับรองแพทย์ ${n} ไฟล์</span>`:active(i)&&(+i.days||0)>=3?'<br><span class="att no">ยังไม่แนบใบรับรองแพทย์</span>':''}
+function shrink(file){return new Promise(res=>{if(!/^image\/(jpeg|png|webp)$/.test(file.type))return res(file);
+ const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b&&b.size<file.size?b:file),'image/jpeg',.82)};im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u})}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้'));r.readAsDataURL(blob)});
+function attSection(i,adm){if(!ATT_URL||i.type!=='sick')return'';const fs=attOf(i.id);
+ if(ATT==null)return '<div class="attbox"><h3>ใบรับรองแพทย์</h3><p class="lockline">ยังเชื่อมต่อระบบแนบไฟล์ไม่ได้ กรุณาลองใหม่ภายหลัง</p></div>';
+ const list=fs.length?`<ul>${fs.map(a=>`<li>${adm&&a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.file)}</a>`:esc(a.file)} <small class="lockline">· ${esc(a.at)}</small></li>`).join('')}</ul>`:'<p class="lockline">ยังไม่ได้แนบไฟล์</p>';
+ const can=active(i)&&fs.length<5;
+ return `<div class="attbox"><h3>ใบรับรองแพทย์</h3>${list}${can?`<label>แนบไฟล์ (ถ่ายรูปหรือเลือกไฟล์ รูปภาพ / PDF ไม่เกิน 8 MB)<input type="file" id="atFile" accept="image/*,application/pdf"></label><div class="err" id="atErr"></div><div class="row" style="margin-top:8px"><button type="button" class="pri" id="atUp" disabled>อัปโหลดใบรับรองแพทย์</button></div>`:''}${adm&&fs.length?'<p class="lockline">ไฟล์เก็บในโฟลเดอร์ Google Drive "ใบรับรองแพทย์ 2570" เปิดได้เฉพาะบัญชีเจ้าของระบบ</p>':''}</div>`}
+function bindAtt(i,after){const f=$('#atFile'),b=$('#atUp');if(!f)return;f.onchange=()=>{b.disabled=!f.files.length;$('#atErr').textContent=''};
+ b.onclick=async()=>{const file=f.files[0];if(!file)return;const err=m=>{$('#atErr').textContent=m};
+  if(!/^image\/|^application\/pdf$/.test(file.type||'')&&!/\.(heic|heif)$/i.test(file.name))return err('รองรับเฉพาะรูปภาพหรือ PDF');
+  b.disabled=true;f.disabled=true;b.textContent='กำลังอัปโหลด…';
+  try{const bl=await shrink(file);if(bl.size>8*1024*1024)throw new Error('ไฟล์ใหญ่เกิน 8 MB');
+   const mime=bl.type||(/\.heif$/i.test(file.name)?'image/heif':/\.heic$/i.test(file.name)?'image/heic':'');
+   ATT=await attCall('attach',{id:i.id,name:file.name,mime,data:await b64(bl)});toast('แนบใบรับรองแพทย์เรียบร้อย');after()}
+  catch(x){err(x.message);b.disabled=false;f.disabled=false;b.textContent='อัปโหลดใบรับรองแพทย์'}}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
 function modal(html){$('#ovBox').innerHTML=html;$('#ov').classList.add('on');const f=$('#ovBox').querySelector('button,input,select,textarea');f&&f.focus()}
 const close=()=>$('#ov').classList.remove('on');
@@ -342,7 +369,7 @@ $('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fE
  const reason=$('#fReason').value.trim();if(!reason)return err('กรุณาระบุเหตุผลการลา');
  const qv=quota(t,p.annual),u=used(D.items||[],t.k),over=qv!=null&&u+n>qv;
  modal(`<h2>ยืนยันการยื่นใบลา</h2><dl class="kv"><dt>ผู้ลา</dt><dd>${esc(p.name)} (${esc(p.emp)})</dd><dt>ประเภท</dt><dd>${tp(t.k)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(ds))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[hf]}</dd><dt>จำนวน</dt><dd>${fn(n)} ${t.cal?'วัน':'วันทำงาน'}</dd><dt>เหตุผล</dt><dd>${esc(reason)}</dd></dl>
- ${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(u+n-qv)} วัน</div>`:''}${t.k==='sick'&&n>=3?'<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล</div>':''}
+ ${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(u+n-qv)} วัน</div>`:''}${t.k==='sick'&&n>=3?`<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน ${ATT_URL?'โปรดแนบใบรับรองแพทย์ภายหลังได้ที่ ประวัติการลา → แตะใบลานี้':'โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล'}</div>`:''}
  <div class="note warn"><label class="tg"><input type="checkbox" id="ack">ข้าพเจ้ารับรองว่าข้อมูลถูกต้อง และทราบว่าเมื่อกดยืนยันแล้ว จะไม่สามารถแก้ไขหรือยกเลิกใบลานี้ได้ด้วยตนเอง</label></div>
  <div class="err" id="okErr"></div><div class="row"><button class="pri" id="ok" disabled>ยืนยันการลา</button><button data-x>กลับไปแก้ไข</button></div>`);
  $('#ack').onchange=ev=>{$('#ok').disabled=!ev.target.checked};
@@ -354,11 +381,12 @@ function renderBal(){const an=D.me&&D.me.annual;
  $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
   return `<div class="b${ov?' over':''}" style="--c:${t.c}"><div class="t"><span>${esc(t.n)}</span><span>${qv==null?`${fn(u)} วัน`:`${fn(u)} / ${fn(qv)} วัน`}</span></div><div class="m"><i style="width:${qv==null?(u?100:0):pct}%"></i></div><div class="s">${qv==null?esc(t.qt):ov?`เกินสิทธิ ${fn(u-qv)} วัน`:`คงเหลือ ${fn(qv-u)} วัน`} · ${esc(t.pay)}</div></div>`}).join('')}
 function table(rows,adm){return `<div class="scroll"><table class="stack"><thead><tr>${adm?'<th>พนักงาน</th>':''}<th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th class="num">จำนวนวัน</th><th>สถานะ</th><th>ยื่นเมื่อ</th></tr></thead><tbody>${rows.map(i=>
- `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc(i.emp)} · ${esc(i.dept||'ไม่ระบุแผนก')}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
+ `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc(i.emp)} · ${esc(i.dept||'ไม่ระบุแผนก')}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}${attBadge(i)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
 function renderHist(){const it=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  $('#hist').innerHTML=it.length?table(it):'<div class="empty">ยังไม่มีประวัติการลาในปี 2570</div>'}
 $('#hist').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;const i=(D.items||[]).find(x=>x.id===r.dataset.id);if(i)detail(i)});
-function detail(i){modal(`<h2>ใบลาเลขที่ ${esc(i.no)}</h2><p class="lockline">ยืนยันแล้ว · แก้ไขได้โดยผู้ดูแลระบบเท่านั้น</p><dl class="kv"><dt>ประเภท</dt><dd>${tp(i.type)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(i.dates||[]))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[i.half]||''}</dd><dt>จำนวน</dt><dd>${fn(+i.days||0)} วัน</dd><dt>เหตุผล</dt><dd>${esc(i.reason)}</dd><dt>ติดต่อ</dt><dd>${esc(i.contact||'-')}</dd><dt>สถานะ</dt><dd>${st(i.status)}</dd>${i.note?`<dt>หมายเหตุผู้ดูแล</dt><dd>${esc(i.note)}</dd>`:''}<dt>ยื่นเมื่อ</dt><dd>${esc(fts(i.createdAt))}</dd></dl><div class="row"><button class="pri" id="dPrint">พิมพ์ใบลา</button><button data-x>ปิด</button></div>`);
+function detail(i){modal(`<h2>ใบลาเลขที่ ${esc(i.no)}</h2><p class="lockline">ยืนยันแล้ว · แก้ไขได้โดยผู้ดูแลระบบเท่านั้น</p><dl class="kv"><dt>ประเภท</dt><dd>${tp(i.type)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(i.dates||[]))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[i.half]||''}</dd><dt>จำนวน</dt><dd>${fn(+i.days||0)} วัน</dd><dt>เหตุผล</dt><dd>${esc(i.reason)}</dd><dt>ติดต่อ</dt><dd>${esc(i.contact||'-')}</dd><dt>สถานะ</dt><dd>${st(i.status)}</dd>${i.note?`<dt>หมายเหตุผู้ดูแล</dt><dd>${esc(i.note)}</dd>`:''}<dt>ยื่นเมื่อ</dt><dd>${esc(fts(i.createdAt))}</dd></dl>${attSection(i)}<div class="row"><button class="pri" id="dPrint">พิมพ์ใบลา</button><button data-x>ปิด</button></div>`);
+ bindAtt(i,()=>{renderHist();detail(i)});
  $('#dPrint').onclick=()=>printSlip(i,D.me||{})}
 function printSlip(i,p){const t=T(i.type),r=(a,b)=>`<tr><th>${a}</th><td>${b}</td></tr>`;
  $('#print').innerHTML=`<header><div style="display:flex;align-items:center;gap:16px">${$('.head .badge').outerHTML}<div><b style="font-size:20px">${esc(D.company)}</b><br><small>ฝ่ายทรัพยากรบุคคล · แบบ HR-01</small></div></div><div style="text-align:right"><b style="font-size:24px">ใบลา</b><br><small>เลขที่ ${esc(i.no)}</small></div></header>
@@ -391,10 +419,10 @@ $('#aCsv').onclick=()=>{if(!aF.length)return toast('ไม่มีใบลา�
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
  const d=new Date();a.download=`leave-2570_${d.getFullYear()+543}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),0);setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(`ดาวน์โหลด ${aF.length} รายการ`)};
 ['aE','aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
-$('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{D=await call('init');render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
+$('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{[D]=await Promise.all([call('init'),loadAtt()]);render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
 $('#aList').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)manage(r.dataset.id)});
 function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
- modal(`<h2>จัดการใบลา ${esc(String(i.no||'').replace(/\/\d{4}$/,''))}</h2><p>${esc(i.name)} (${esc(i.emp)}) · ยื่นเมื่อ ${esc(fts(i.createdAt))}</p>
+ modal(`<h2>จัดการใบลา ${esc(String(i.no||'').replace(/\/\d{4}$/,''))}</h2><p>${esc(i.name)} (${esc(i.emp)}) · ยื่นเมื่อ ${esc(fts(i.createdAt))}</p>${attSection(i,true)}
  <div class="row" style="margin-bottom:12px"><button class="pri" data-q="approved">อนุมัติ</button><button data-q="rejected">ไม่อนุมัติ</button></div><div class="grid">
  <label>ประเภท<select id="eT">${TYPES.map(t=>`<option value="${t.k}"${t.k===i.type?' selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
  <label>สถานะ<select id="eS">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===i.status?' selected':''}>${v}</option>`).join('')}</select></label>
@@ -413,6 +441,7 @@ function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
   run('update',{id,type:$('#eT').value,status:$('#eS').value,half:$('#eH').value,dates:ds,reason:$('#eR').value.trim(),note:$('#eN').value.trim()},msg,btn)};
  $('#eOk').onclick=e=>save(e.target,'บันทึกแล้ว');
  $('#ovBox').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#eS').value=b.dataset.q;save(b,ST[b.dataset.q])});
+ bindAtt(i,()=>{renderAdmin();manage(id)});
  $('#ePrint').onclick=()=>printSlip(i,(D.emps||[]).find(e=>e.emp===i.emp)||{});
  $('#eDel').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='กดอีกครั้งเพื่อยืนยันการลบถาวร';return}run('remove',{id},'ลบใบลาแล้ว',b)}}
 
@@ -423,12 +452,12 @@ function render(){$('#coName').textContent=D.company||'บริษัท ศิ
  if(D.role==='admin')renderAdmin();else{renderProfile();renderCal();renderBal();renderHist()}}
 (async()=>{
  if(!K){$('#state').className='note warn';$('#state').textContent='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล';$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
- try{D=await call('init')}catch(e){$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
+ try{[D]=await Promise.all([call('init'),loadAtt()])}catch(e){$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
  $('#state').hidden=true;
  const adm=D.role==='admin';$('#tabs').hidden=!adm;$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
  document.querySelector('#tabs [data-v=record]').hidden=adm;document.querySelector('#tabs [data-v=admin]').hidden=!adm;
  render();show(adm?'admin':'record');
- if(adm)setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{D=await call('init');renderAdmin()}catch(e){}},60000)})();
+ if(adm)setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{[D]=await Promise.all([call('init'),loadAtt()]);renderAdmin()}catch(e){}},60000)})();
 }
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
