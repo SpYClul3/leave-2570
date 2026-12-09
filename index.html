@@ -459,6 +459,7 @@ async function renderPush(){const box=$('#pushBox');if(!ATT_URL||!D||D.role!=='a
  if(!reg){box.innerHTML=ios&&!standalone?'🔔 <b>แจ้งเตือนเมื่อมีใบลาใหม่:</b> บน iPhone ต้องติดตั้งหน้านี้เป็นแอปก่อน (Safari → ปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม) แล้วเปิดจากไอคอน จึงจะเปิดการแจ้งเตือนได้ (iOS 16.4 ขึ้นไป)':'🔔 เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน กรุณาใช้ Chrome (Android/คอม) หรือแอปบนหน้าจอโฮม (iPhone)';return}
  const sub=await reg.pushManager.getSubscription();const on=sub&&Notification.permission==='granted';
  if(Notification.permission==='denied'){box.innerHTML='🔕 การแจ้งเตือนถูกปิดไว้ในการตั้งค่าของเครื่อง เปิดได้ที่ ตั้งค่า → การแจ้งเตือน → ลางาน 2570 (หรือ Chrome → การตั้งค่าเว็บไซต์)';return}
+ if(on){box.hidden=true;return}
  box.innerHTML=on?'🔔 <b>เปิดการแจ้งเตือนบนเครื่องนี้แล้ว</b> — จะเด้งเตือนเมื่อพนักงานยื่นลาหรือแนบใบรับรองแพทย์ <span class="row" style="display:inline-flex;margin-left:8px"><button type="button" id="pTest">ทดสอบ</button><button type="button" id="pOff">ปิด</button></span>'
   :'🔔 <b>รับแจ้งเตือนเมื่อมีใบลาใหม่</b> เด้งบนหน้าจอเหมือนแอปทั่วไป <button type="button" class="pri" id="pOn" style="margin-left:8px">เปิดการแจ้งเตือนบนเครื่องนี้</button>';
  const on1=$('#pOn'),t=$('#pTest'),off=$('#pOff');
