@@ -202,7 +202,6 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
 <section id="v-admin" hidden>
   <div class="tiles" id="aTiles"></div>
-  <div class="note" id="pushBox" hidden></div>
   <section class="sec">
     <header><h2>ใบลาทั้งหมด</h2><span class="sub">แตะรายการเพื่ออนุมัติ แก้ไข หรือลบ</span></header>
     <div class="grid" style="margin-bottom:14px">
@@ -219,6 +218,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
     <header><h2>สรุปรายพนักงาน</h2><span class="sub">วันลาที่ใช้ / สิทธิ · เพิ่มพนักงาน แก้สิทธิพักร้อน และวันหยุด ได้ใน Google Sheet</span></header>
     <div id="aEmp"></div>
   </section>
+  <div class="lockline" id="pushBox" hidden style="margin-top:28px;font-size:13px"></div>
 </section>
 
 <section id="v-rights" hidden>
@@ -244,7 +244,7 @@ const ATT_URL = 'https://script.google.com/macros/s/AKfycbyOptU2aZKxtcc2d6L5R1sh
 const TK='<?!= k ?>';
 const K=TK.indexOf('<'+'?')===0?(()=>{let q=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
  try{if(q)localStorage.setItem('leave2570k',q);else q=(localStorage.getItem('leave2570k')||'').replace(/[^A-Za-z0-9]/g,'')}catch(e){}return q})():TK;
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 function call(action,p){
  if(GAS)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||String(e)))).api(K,action,p||null));
@@ -452,16 +452,16 @@ function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
 
 /* ----- แจ้งเตือนบนมือถือผู้ดูแล ----- */
 const b64k=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
-async function pushReg(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return null;return navigator.serviceWorker.ready}
+async function pushReg(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return null;return Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),4000))])}
 async function renderPush(){const box=$('#pushBox');if(!ATT_URL||!D||D.role!=='admin')return;box.hidden=false;
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  const reg=await pushReg().catch(()=>null);
  if(!reg){box.innerHTML=ios&&!standalone?'🔔 <b>แจ้งเตือนเมื่อมีใบลาใหม่:</b> บน iPhone ต้องติดตั้งหน้านี้เป็นแอปก่อน (Safari → ปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม) แล้วเปิดจากไอคอน จึงจะเปิดการแจ้งเตือนได้ (iOS 16.4 ขึ้นไป)':'🔔 เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน กรุณาใช้ Chrome (Android/คอม) หรือแอปบนหน้าจอโฮม (iPhone)';return}
  const sub=await reg.pushManager.getSubscription();const on=sub&&Notification.permission==='granted';
  if(Notification.permission==='denied'){box.innerHTML='🔕 การแจ้งเตือนถูกปิดไว้ในการตั้งค่าของเครื่อง เปิดได้ที่ ตั้งค่า → การแจ้งเตือน → ลางาน 2570 (หรือ Chrome → การตั้งค่าเว็บไซต์)';return}
- if(on){box.hidden=true;return}
- box.innerHTML=on?'🔔 <b>เปิดการแจ้งเตือนบนเครื่องนี้แล้ว</b> — จะเด้งเตือนเมื่อพนักงานยื่นลาหรือแนบใบรับรองแพทย์ <span class="row" style="display:inline-flex;margin-left:8px"><button type="button" id="pTest">ทดสอบ</button><button type="button" id="pOff">ปิด</button></span>'
-  :'🔔 <b>รับแจ้งเตือนเมื่อมีใบลาใหม่</b> เด้งบนหน้าจอเหมือนแอปทั่วไป <button type="button" class="pri" id="pOn" style="margin-left:8px">เปิดการแจ้งเตือนบนเครื่องนี้</button>';
+ const lk='background:none;border:0;padding:0 4px;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer';
+ box.innerHTML=on?`🔔 แจ้งเตือนเปิดอยู่บนเครื่องนี้ · <button type="button" id="pTest" style="${lk}">ทดสอบ</button> · <button type="button" id="pOff" style="${lk}">ปิด</button>`
+  :`🔕 เครื่องนี้ยังไม่รับแจ้งเตือนใบลาใหม่ · <button type="button" id="pOn" style="${lk}">เปิดบนเครื่องนี้</button>`;
  const on1=$('#pOn'),t=$('#pTest'),off=$('#pOff');
  if(on1)on1.onclick=async()=>{on1.disabled=true;on1.textContent='กำลังเปิด…';try{
   if(await Notification.requestPermission()!=='granted')throw new Error('ไม่ได้รับอนุญาตให้แจ้งเตือน');
