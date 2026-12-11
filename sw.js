@@ -1,6 +1,12 @@
 // ทำให้ติดตั้งเป็นแอปได้ และรับแจ้งเตือนสำหรับผู้ดูแล (ข้อมูลทั้งหมดยังดึงสดจากเซิร์ฟเวอร์ทุกครั้ง)
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// แคชของแอปนี้ขึ้นต้นด้วย 'leave2570-' เท่านั้น — แอปอื่นบนโดเมนเดียวกันใช้ Cache Storage ร่วมกัน ห้ามลบของเขา
+const KEEP = ['leave2570-cfg'];
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('leave2570-') && !KEEP.includes(k)).map(k => caches.delete(k))))
+    .catch(() => {})
+    .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).catch(() => new Response(
@@ -8,6 +14,11 @@ self.addEventListener('fetch', e => {
       {headers: {'Content-Type': 'text/html; charset=utf-8'}})));
   }
 });
+
+// ลิงก์ที่เปิดจากการแจ้งเตือนไม่ใส่รหัส (แอปอ่านรหัสจากที่เก็บในเครื่องเอง)
+function noKey(u) {
+  try { const x = new URL(u, self.registration.scope); x.searchParams.delete('k'); return x.href; } catch (e) { return './'; }
+}
 
 async function cfg() {
   try { const r = await (await caches.open('leave2570-cfg')).match('cfg'); return r ? await r.json() : null; } catch (e) { return null; }
@@ -30,13 +41,13 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   if (count > 1) title += ' · ' + count + ' รายการ';
   await self.registration.showNotification(title, {
     body, tag: 'leave2570', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png',
-    data: {url: c && c.url ? c.url : './'}
+    data: {url: noKey(c && c.url ? c.url : './')}
   });
 })()));
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  const url = noKey((e.notification.data && e.notification.data.url) || './');
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
     for (const w of all) if (w.url.startsWith(self.registration.scope)) { await w.focus(); try { w.navigate(url); } catch (x) {} return; }
