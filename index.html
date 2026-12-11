@@ -243,7 +243,10 @@ const ATT_URL = 'https://script.google.com/macros/s/AKfycbyOptU2aZKxtcc2d6L5R1sh
 /* ======================================================================================= */
 const TK='<?!= k ?>';
 const K=TK.indexOf('<'+'?')===0?(()=>{let q=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
- try{if(q)localStorage.setItem('leave2570k',q);else q=(localStorage.getItem('leave2570k')||'').replace(/[^A-Za-z0-9]/g,'')}catch(e){}return q})():TK;
+ try{if(q){localStorage.setItem('leave2570k',q);
+   /* เก็บรหัสในเครื่องแล้ว — ลบออกจากแถบที่อยู่ ไม่ให้ติดไปกับประวัติ/ภาพหน้าจอ/การแชร์ลิงก์ */
+   const u=new URL(location.href);u.searchParams.delete('k');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
+  else q=(localStorage.getItem('leave2570k')||'').replace(/[^A-Za-z0-9]/g,'')}catch(e){}return q})():TK;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 function call(action,p){
@@ -467,7 +470,7 @@ async function renderPush(){const box=$('#pushBox');if(!ATT_URL||!D||D.role!=='a
   if(await Notification.requestPermission()!=='granted')throw new Error('ไม่ได้รับอนุญาตให้แจ้งเตือน');
   const {key}=await attCall('vapid');const s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64k(key)});
   await attCall('subscribe',{sub:s.toJSON()});
-  await (await caches.open('leave2570-cfg')).put('cfg',new Response(JSON.stringify({att:ATT_URL,k:K,url:'./?k='+K,seen:Date.now()})));
+  await (await caches.open('leave2570-cfg')).put('cfg',new Response(JSON.stringify({att:ATT_URL,k:K,url:'./',seen:Date.now()})));
   toast('เปิดการแจ้งเตือนแล้ว');renderPush()}catch(e){toast(e.message);renderPush()}};
  if(t)t.onclick=async()=>{t.disabled=true;try{const r=await attCall('testpush');toast('ส่งทดสอบแล้ว ('+r.devices+' เครื่อง) รอสักครู่')}catch(e){toast(e.message)}t.disabled=false};
  if(off)off.onclick=async()=>{off.disabled=true;try{await attCall('unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe()}catch(e){}toast('ปิดการแจ้งเตือนบนเครื่องนี้แล้ว');renderPush()}}
@@ -478,7 +481,11 @@ function renderHol(){const hs=[...((D&&D.holidays)||[])].sort((a,b)=>a.d<b.d?-1:
 function render(){$('#coName').textContent=D.company||'บริษัท ศิวภัทรไฟฟ้า';renderHol();
  if(D.role==='admin')renderAdmin();else{renderProfile();renderCal();renderBal();renderHist()}}
 (async()=>{
- if(!K){$('#state').className='note warn';$('#state').textContent='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล';$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
+ if(!K){const s=$('#state');s.className='note warn';$('#role').textContent='ไม่ได้ยืนยันตัวตน';
+  s.innerHTML='ไม่พบรหัสในลิงก์ กรุณาเปิดจากลิงก์ส่วนตัวที่ได้รับจากฝ่ายบุคคล<label style="margin-top:10px">หรือวางลิงก์ส่วนตัวที่นี่<input id="kIn" autocomplete="off" inputmode="url"></label><button type="button" class="pri" id="kGo" style="margin-top:8px">เปิด</button>';
+  $('#kGo').onclick=()=>{let v=$('#kIn').value.trim();try{v=new URL(v).searchParams.get('k')||''}catch(e){}v=v.replace(/[^A-Za-z0-9]/g,'');
+   if(v.length<20)return toast('ลิงก์ไม่ถูกต้อง กรุณาคัดลอกลิงก์ส่วนตัวทั้งหมดมาวาง');
+   try{localStorage.setItem('leave2570k',v);location.reload()}catch(e){location.href='./?k='+v}};return}
  /* แสดงข้อมูลที่จำไว้ในเครื่องทันที แล้วอัปเดตจากเซิร์ฟเวอร์ตามหลัง */
  const CK='leave2570d_'+K.slice(0,12),save=()=>{try{localStorage.setItem(CK,JSON.stringify({D,A:ATT}))}catch(e){}};
  const pInit=call('init'),pAtt=loadAtt(),pFast=ATT_URL?attCall('init').catch(()=>null):Promise.resolve(null);let booted=false,done=false;
