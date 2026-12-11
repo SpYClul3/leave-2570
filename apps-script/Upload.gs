@@ -34,6 +34,24 @@ function doGet() {
 }
 
 /* ---------- helpers ---------- */
+/* ล็อกของสคริปต์ (กันคำขอพร้อมกันเขียนทับกัน) — ถ้าถือล็อกอยู่แล้วในคำขอเดียวกัน ทำต่อได้เลย ไม่ล็อกซ้ำ */
+let lockDepth_ = 0;
+function withLock_(fn, ms) {
+  if (lockDepth_) return fn();
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(ms || 10000); } catch (e) { throw new Error('ระบบกำลังทำงานอื่นอยู่ กรุณาลองใหม่อีกครั้ง'); }
+  lockDepth_++;
+  try { return fn(); } finally { lockDepth_--; lock.releaseLock(); }
+}
+/* แบบไม่รอนาน: ถ้าไม่ได้ล็อกภายในเวลาที่กำหนด ข้ามไป (คืน undefined) */
+function tryWithLock_(fn, ms) {
+  if (lockDepth_) return fn();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(ms || 5000)) return undefined;
+  lockDepth_++;
+  try { return fn(); } finally { lockDepth_--; lock.releaseLock(); }
+}
+
 const empId_ = v => {
   const s = String(v == null ? '' : v).trim();
   return /^\d+$/.test(s) ? s.padStart(3, '0') : s;
@@ -96,7 +114,11 @@ function handle_(k, action, p) {
   if (action === 'attach') return attach_(ss, me, p);
   if (action === 'remove') return remove_(ss, me, p);
   if (action === 'subscribe') return subscribe_(me, p);
-  if (action === 'unsubscribe') { if (me.role !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบ'); saveSubs_(subs_().filter(x => x.endpoint !== String(p.endpoint || ''))); return { ok: true }; }
+  if (action === 'unsubscribe') {
+    if (me.role !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบ');
+    withLock_(() => saveSubs_(subs_().filter(x => x.endpoint !== String(p.endpoint || ''))));
+    return { ok: true };
+  }
   if (action === 'inbox') { if (me.role !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบ'); return JSON.parse(PropertiesService.getScriptProperties().getProperty('push_events') || '[]'); }
   if (action === 'testpush') { if (me.role !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบ'); event_('🔔 ทดสอบการแจ้งเตือน ระบบลางานพร้อมใช้งาน'); return { ok: true, devices: subs_().length }; }
   throw new Error('คำสั่งไม่ถูกต้อง');
@@ -115,9 +137,7 @@ function attach_(ss, me, p) {
   if (!bytes.length) throw new Error('ไฟล์ว่างเปล่า');
   if (bytes.length > MAX_BYTES) throw new Error('ไฟล์ใหญ่เกิน 8 MB');
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  withLock_(() => {
     if (rows_(ss).filter(r => r.leave === id).length >= MAX_FILES_PER_LEAVE)
       throw new Error('แนบได้ไม่เกิน ' + MAX_FILES_PER_LEAVE + ' ไฟล์ต่อใบลา');
     const ext = mime === 'application/pdf' ? '.pdf' : '.' + mime.split('/')[1].replace('jpeg', 'jpg');
@@ -133,9 +153,7 @@ function attach_(ss, me, p) {
     if (log) log.appendRow([Utilities.formatDate(now, 'Asia/Bangkok', 'd/M/yyyy, HH:mm:ss'),
       me.role === 'admin' ? 'ผู้ดูแลระบบ' : 'พนักงาน ' + me.emp, lv.no, 'แนบใบรับรองแพทย์ ' + fname]);
     SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
+  }, 20000);
   return list_(ss, me);
 }
 
@@ -202,9 +220,7 @@ function remove_(ss, me, p) {
   if (me.role !== 'admin') throw new Error('ลบไฟล์ได้เฉพาะผู้ดูแลระบบ');
   const fid = String(p.fid || '').trim();
   if (!fid) throw new Error('ไม่ได้ระบุไฟล์');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  withLock_(() => {
     let f = null;
     try { f = DriveApp.getFileById(fid); } catch (e) { f = null; }
     if (f) {
@@ -220,9 +236,7 @@ function remove_(ss, me, p) {
     const log = ss.getSheetByName('ประวัติการแก้ไข');
     if (log && (f || no)) log.appendRow([Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M/yyyy, HH:mm:ss'), 'ผู้ดูแลระบบ', no, 'ลบใบรับรองแพทย์ ' + (f ? f.getName() : fid)]);
     SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
+  }, 20000);
   return list_(ss, me);
 }
 
@@ -282,13 +296,17 @@ const rand32_ = () => sha256_(utf8_(Utilities.getUuid() + Utilities.getUuid() + 
 
 function vapid_() {
   const props = PropertiesService.getScriptProperties();
-  let v = props.getProperty('vapid');
-  if (v) return JSON.parse(v);
-  let d; do { d = EC_.mod(EC_.fromBytes(rand32_()), EC_.N); } while (d === BigInt(0));
-  const Q = EC_.affine(EC_.mul(d, EC_.G));
-  v = { d: d.toString(16), pub: b64u_([4].concat(EC_.toBytes(Q[0], 32), EC_.toBytes(Q[1], 32))) };
-  props.setProperty('vapid', JSON.stringify(v));
-  return v;
+  const have = props.getProperty('vapid');
+  if (have) return JSON.parse(have);
+  return withLock_(() => {
+    const again = props.getProperty('vapid'); // อ่านซ้ำในล็อก — คำขออื่นอาจสร้างไว้แล้ว ห้ามสร้างทับ
+    if (again) return JSON.parse(again);
+    let d; do { d = EC_.mod(EC_.fromBytes(rand32_()), EC_.N); } while (d === BigInt(0));
+    const Q = EC_.affine(EC_.mul(d, EC_.G));
+    const v = { d: d.toString(16), pub: b64u_([4].concat(EC_.toBytes(Q[0], 32), EC_.toBytes(Q[1], 32))) };
+    props.setProperty('vapid', JSON.stringify(v));
+    return v;
+  });
 }
 
 function es256_(input, dHex) {
@@ -311,7 +329,7 @@ function saveSubs_(a) { PropertiesService.getScriptProperties().setProperty('pus
 function pushAll_() {
   const subs = subs_();
   if (!subs.length) return 0;
-  const v = vapid_(), keep = [];
+  const v = vapid_(), dead = {};
   let sent = 0;
   const reqs = subs.map(s => {
     const aud = s.endpoint.match(/^https:\/\/[^/]+/)[0];
@@ -322,17 +340,19 @@ function pushAll_() {
       headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwt + ', k=' + v.pub } };
   });
   const res = UrlFetchApp.fetchAll(reqs);
-  res.forEach((r, i) => { const c = r.getResponseCode(); if (c === 404 || c === 410) return; keep.push(subs[i]); if (c >= 200 && c < 300) sent++; });
-  if (keep.length !== subs.length) saveSubs_(keep);
+  res.forEach((r, i) => { const c = r.getResponseCode(); if (c === 404 || c === 410) dead[subs[i].endpoint] = 1; else if (c >= 200 && c < 300) sent++; });
+  if (Object.keys(dead).length) withLock_(() => saveSubs_(subs_().filter(x => !dead[x.endpoint])));
   return sent;
 }
 
 /* เก็บเหตุการณ์ล่าสุดให้แอปบนมือถือดึงไปแสดง และส่งแจ้งเตือน */
 function event_(text) {
   const props = PropertiesService.getScriptProperties();
-  const ev = JSON.parse(props.getProperty('push_events') || '[]');
-  ev.unshift({ at: Date.now(), text: text });
-  props.setProperty('push_events', JSON.stringify(ev.slice(0, 10)));
+  withLock_(() => {
+    const ev = JSON.parse(props.getProperty('push_events') || '[]');
+    ev.unshift({ at: Date.now(), text: text });
+    props.setProperty('push_events', JSON.stringify(ev.slice(0, 10)));
+  });
   try { pushAll_(); } catch (e) { /* ไม่ให้การแจ้งเตือนทำให้งานหลักล้ม */ }
 }
 
@@ -340,10 +360,8 @@ function event_(text) {
 function checkNew_(ss, rows) {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('push_subs')) return;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return;
-  try {
-    const last = Number(props.getProperty('push_last') || 0);
+  tryWithLock_(() => {
+    const last = Number(props.getProperty('push_last') || 0); // อ่านในล็อก
     if (!rows) rows = ss.getSheetByName('ใบลา').getDataRange().getValues().slice(1);
     let max = last;
     const fresh = rows.filter(r => r[14] && r[11] instanceof Date && r[11].getTime() > last);
@@ -352,17 +370,21 @@ function checkNew_(ss, rows) {
     if (!fresh.length) return;
     props.setProperty('push_last', String(max));
     fresh.forEach(r => event_('📝 ใบลาใหม่ ' + r[0] + ' · ' + String(r[2]).trim() + ' · ' + String(r[4]).trim() + ' ' + r[7] + ' วัน'));
-  } finally { lock.releaseLock(); }
+  }, 5000);
 }
 
 function subscribe_(me, p) {
   if (me.role !== 'admin') throw new Error('เปิดการแจ้งเตือนได้เฉพาะผู้ดูแลระบบ');
   const s = p && p.sub;
   if (!s || !/^https:\/\//.test(String(s.endpoint || ''))) throw new Error('ข้อมูลการแจ้งเตือนไม่ถูกต้อง');
-  const all = subs_().filter(x => x.endpoint !== s.endpoint);
-  all.push({ endpoint: String(s.endpoint), at: Date.now() });
-  saveSubs_(all.slice(-10));
-  const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('push_last')) props.setProperty('push_last', String(Date.now()));
-  return { ok: true, devices: all.length };
+  const n = withLock_(() => {
+    const all = subs_().filter(x => x.endpoint !== s.endpoint); // อ่านรายการล่าสุดในล็อก
+    all.push({ endpoint: String(s.endpoint), at: Date.now() });
+    const keep = all.slice(-10);
+    saveSubs_(keep);
+    const props = PropertiesService.getScriptProperties();
+    if (!props.getProperty('push_last')) props.setProperty('push_last', String(Date.now()));
+    return keep.length;
+  });
+  return { ok: true, devices: n };
 }
