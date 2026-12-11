@@ -292,6 +292,15 @@ const active=i=>i.status!=='rejected'&&i.status!=='cancelled';
 function ranges(ds){const a=[...ds].sort();const out=[];let s=null,p=null;const fl=()=>{if(!s)return;const A=dt(s),B=dt(p);out.push(s===p?fd(s):A.getMonth()===B.getMonth()?`${A.getDate()}–${fd(p)}`:`${fd(s)} – ${fd(p)}`)};
  for(const k of a){if(p&&Math.round((dt(k)-dt(p))/864e5)===1){p=k;continue}fl();s=p=k}fl();return out.join(', ')}
 function count(type,dates,half){if(T(type).cal)return dates.length;const h=H();const n=dates.filter(k=>!off(k,h)).length;return half==='full'?n:n*.5}
+/* วันเริ่มงาน → วันที่ทำงานครบ 1 ปี (สิทธิลาพักผ่อนเริ่มเมื่อครบ 1 ปี) รับ yyyy-mm-dd / d/m/yyyy ทั้ง พ.ศ. ค.ศ. */
+function yearDone(s){s=String(s??'').trim();let x=null,m;
+ if(/^\d{4}-\d{2}-\d{2}T\d/.test(s)){x=new Date(s)}
+ else if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)||s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)){let[y,mo,d]=m[1].length===4?[+m[1],+m[2],+m[3]]:[+m[3],+m[2],+m[1]];if(y>2400)y-=543;x=new Date(y,mo-1,d)}
+ if(!x||isNaN(x))return null;const y1=new Date(x.getFullYear()+1,x.getMonth(),x.getDate());return`${y1.getFullYear()}-${p2(y1.getMonth()+1)}-${p2(y1.getDate())}`}
+/* สรุปสิทธิของใบลา: วันลาพักร้อนก่อนครบ 1 ปีนับเป็นเกินสิทธิทั้งหมด (ไม่ห้ามยื่น บริษัทพิจารณา) */
+function overInfo(t,ds,hf,me){const qv=quota(t,me&&me.annual),u=used(D.items||[],t.k),n=count(t.k,ds,hf);
+ const k1=t.k==='annual'?yearDone(me&&me.start):null,early=k1?ds.filter(k=>k<k1):[],ne=early.length?count(t.k,early,hf):0;
+ const ov=qv==null?0:Math.max(0,u+n-ne-qv)+ne;return{qv,u,n,k1,ne,ov}}
 const quota=(t,annual)=>t.k==='annual'&&annual!=null&&annual!==''&&!isNaN(annual)?Number(annual):t.q;
 const used=(items,k)=>items.filter(i=>i.type===k&&active(i)).reduce((s,i)=>s+(+i.days||0),0);
 const tp=k=>`<span class="tp" style="--c:${T(k).c}"><i></i>${esc(T(k).n)}</span>`;
@@ -352,9 +361,11 @@ const half=()=>document.querySelector('input[name=half]:checked').value;
 function renderSum(){const t=T($('#fType').value),ds=[...sel],n=count(t.k,ds,half());
  $('#sDays').innerHTML=`${fn(n)}<small>${t.cal?'วัน (นับวันหยุดรวม)':'วันทำงาน'}</small>`;
  $('#sRange').textContent=ds.length?ranges(ds):'ยังไม่ได้เลือกวันลา';
- const qv=quota(t,D.me&&D.me.annual),u=used(D.items||[],t.k),over=qv!=null&&u+n>qv;
+ const{qv,u,k1,ne,ov}=overInfo(t,ds,half(),D.me),over=ov>0;
  let r=qv==null?`สิทธิ: ${t.qt} · ใช้ไปแล้ว ${fn(u)} วัน`:`สิทธิ ${fn(qv)} วัน · ใช้ไปแล้ว ${fn(u)} · คงเหลือ ${fn(Math.max(0,qv-u))} วัน`;
- if(over)r+=` — ใบลานี้เกินสิทธิ ${fn(u+n-qv)} วัน (${t.k==='sick'?'ส่วนที่เกินไม่ได้รับค่าจ้าง':'ผู้ดูแลจะพิจารณา'})`;
+ if(ne)r+=` — ยังทำงานไม่ครบ 1 ปี (ครบ ${fd(k1)}) สิทธิลาพักผ่อนเริ่มเมื่อทำงานครบ 1 ปี วันลาก่อนวันนั้น ${fn(ne)} วันจึงเกินสิทธิ`;
+ else if(k1&&!ds.length&&k1>todayK)r+=` — ยังทำงานไม่ครบ 1 ปี (ครบ ${fd(k1)}) ถ้าลาก่อนวันนั้นจะเกินสิทธิ`;
+ if(over)r+=` — ใบลานี้เกินสิทธิ ${fn(ov)} วัน (${t.k==='sick'?'ส่วนที่เกินไม่ได้รับค่าจ้าง':'ผู้ดูแลจะพิจารณา'})`;
  $('#fRule').textContent=r;$('#fRule').style.color=over?'var(--red)':'';
  $('#mbar').classList.toggle('on',ds.length>0&&view==='record');$('#mbTxt').textContent=`เลือกแล้ว ${ds.length} วัน · ${fn(n)} วันลา`}
 $('#mbGo').onclick=()=>{$('#slip').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('#fReason').focus({preventScroll:true})};
@@ -375,9 +386,9 @@ $('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fE
  const t=T($('#fType').value),ds=[...sel].sort(),hf=t.cal?'full':half(),n=count(t.k,ds,hf);
  if(!ds.length)return err('กรุณาเลือกวันลาในปฏิทิน');if(!n)return err('วันที่เลือกเป็นวันหยุดทั้งหมด');
  const reason=$('#fReason').value.trim();if(!reason)return err('กรุณาระบุเหตุผลการลา');
- const qv=quota(t,p.annual),u=used(D.items||[],t.k),over=qv!=null&&u+n>qv;
+ const{k1,ne,ov}=overInfo(t,ds,hf,p),over=ov>0;
  modal(`<h2>ยืนยันการยื่นใบลา</h2><dl class="kv"><dt>ผู้ลา</dt><dd>${esc(p.name)} (${esc(p.emp)})</dd><dt>ประเภท</dt><dd>${tp(t.k)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(ds))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[hf]}</dd><dt>จำนวน</dt><dd>${fn(n)} ${t.cal?'วัน':'วันทำงาน'}</dd><dt>เหตุผล</dt><dd>${esc(reason)}</dd></dl>
- ${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(u+n-qv)} วัน</div>`:''}${t.k==='sick'&&n>=3?`<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน ${ATT_URL?'โปรดแนบใบรับรองแพทย์ภายหลังได้ที่ ประวัติการลา → แตะใบลานี้':'โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล'}</div>`:''}
+ ${ne?`<div class="note warn">ยังทำงานไม่ครบ 1 ปี (ครบ ${esc(fd(k1))}) ตามกฎหมาย สิทธิลาพักผ่อนประจำปีเริ่มเมื่อทำงานครบ 1 ปี วันลาก่อนวันนั้น ${fn(ne)} วันจึงเกินสิทธิ ยื่นได้ บริษัทเป็นผู้พิจารณา</div>`:''}${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(ov)} วัน</div>`:''}${t.k==='sick'&&n>=3?`<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน ${ATT_URL?'โปรดแนบใบรับรองแพทย์ภายหลังได้ที่ ประวัติการลา → แตะใบลานี้':'โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล'}</div>`:''}
  <div class="note warn"><label class="tg"><input type="checkbox" id="ack">ข้าพเจ้ารับรองว่าข้อมูลถูกต้อง และทราบว่าเมื่อกดยืนยันแล้ว จะไม่สามารถแก้ไขหรือยกเลิกใบลานี้ได้ด้วยตนเอง</label></div>
  <div class="err" id="okErr"></div><div class="row"><button class="pri" id="ok" disabled>ยืนยันการลา</button><button data-x>กลับไปแก้ไข</button></div>`);
  $('#ack').onchange=ev=>{$('#ok').disabled=!ev.target.checked};
@@ -385,9 +396,9 @@ $('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fE
   try{const before=new Set((D.items||[]).map(i=>i.id));D=await call('submit',{type:t.k,dates:ds,half:hf,reason,contact:$('#fContact').value.trim()});
    sel.clear();$('#fReason').value='';$('#fContact').value='';busy=false;close();render();const nw=(D.items||[]).find(i=>!before.has(i.id));toast('ยื่นใบลาเรียบร้อย'+(nw?' เลขที่ '+nw.no:''));if(ATT_URL)attCall('notify').catch(()=>{})}
   catch(x){busy=false;b.disabled=false;b.textContent='ยืนยันการลา';$('#okErr').textContent=x.message;renderCal()}}});
-function renderBal(){const an=D.me&&D.me.annual;
+function renderBal(){const an=D.me&&D.me.annual,k1=yearDone(D.me&&D.me.start),young=k1&&k1>todayK;
  $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
-  return `<div class="b${ov?' over':''}" style="--c:${t.c}"><div class="t"><span>${esc(t.n)}</span><span>${qv==null?`${fn(u)} วัน`:`${fn(u)} / ${fn(qv)} วัน`}</span></div><div class="m"><i style="width:${qv==null?(u?100:0):pct}%"></i></div><div class="s">${qv==null?esc(t.qt):ov?`เกินสิทธิ ${fn(u-qv)} วัน`:`คงเหลือ ${fn(qv-u)} วัน`} · ${esc(t.pay)}</div></div>`}).join('')}
+  return `<div class="b${ov?' over':''}" style="--c:${t.c}"><div class="t"><span>${esc(t.n)}</span><span>${qv==null?`${fn(u)} วัน`:`${fn(u)} / ${fn(qv)} วัน`}</span></div><div class="m"><i style="width:${qv==null?(u?100:0):pct}%"></i></div><div class="s">${qv==null?esc(t.qt):ov?`เกินสิทธิ ${fn(u-qv)} วัน`:`คงเหลือ ${fn(qv-u)} วัน`} · ${esc(t.pay)}${t.k==='annual'&&young?` · <b>ยังทำงานไม่ครบ 1 ปี (ครบ ${esc(fd(k1))})</b>`:''}</div></div>`}).join('')}
 function table(rows,adm){return `<div class="scroll"><table class="stack"><thead><tr>${adm?'<th>พนักงาน</th>':''}<th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th class="num">จำนวนวัน</th><th>สถานะ</th><th>ยื่นเมื่อ</th></tr></thead><tbody>${rows.map(i=>
  `<tr class="click" data-id="${esc(i.id)}">${adm?`<td><b>${esc(i.name||'-')}</b><br><small>${esc(i.emp)} · ${esc(i.dept||'ไม่ระบุแผนก')}</small></td>`:''}<td>${esc(i.no)}</td><td>${tp(i.type)}${attBadge(i)}</td><td>${esc(ranges(i.dates||[]))}${i.half&&i.half!=='full'?` <small>(${HALF[i.half]||''})</small>`:''}</td><td class="num">${fn(+i.days||0)}</td><td>${st(i.status)}</td><td><small>${esc(fts(i.createdAt))}</small></td></tr>`).join('')}</tbody></table></div>`}
 function renderHist(){const it=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
