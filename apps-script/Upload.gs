@@ -211,6 +211,7 @@ const num_ = v => v === '' || v == null || isNaN(v) ? null : Number(v);
 
 function fastInit_(ss, k) {
   k = k.replace(/[^A-Za-z0-9]/g, '');
+  if (k.length < 20) throw new Error('ลิงก์นี้ไม่ถูกต้องหรือถูกยกเลิกแล้ว กรุณาติดต่อฝ่ายบุคคล'); // ยาวอย่างน้อย 20 ตัวเหมือน who_
   const cache = CacheService.getScriptCache();
   let base = cache.get('fast_base');
   if (base) base = JSON.parse(base);
@@ -229,8 +230,8 @@ function fastInit_(ss, k) {
     cache.put('fast_base', JSON.stringify(base), 60);
   }
   let me = null, role = '';
-  if (k.length >= 20 && k === base.admin) role = 'admin';
-  else { me = base.emps.find(e => e.k && e.k === k && e.active); if (me) role = 'employee'; }
+  if (k === base.admin) role = 'admin';
+  else { me = base.emps.find(e => e.k && e.k.length >= 20 && e.k === k && e.active); if (me) role = 'employee'; }
   if (!role) throw new Error('ลิงก์นี้ไม่ถูกต้องหรือถูกยกเลิกแล้ว กรุณาติดต่อฝ่ายบุคคล');
   const lv = ss.getSheetByName('ใบลา').getDataRange().getValues(), c = cols_(lv[0], LEAVE_COLS_);
   const deptOf = {}; base.emps.forEach(e => { deptOf[e.emp] = e.dept; });
