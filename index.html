@@ -142,6 +142,12 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
  #print .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px;text-align:center;font-size:14px}#print .sig div{border-top:1px dotted #111;padding-top:6px}
  @page{size:A4;margin:16mm}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}.spin{animation:none}}
+/* ปุ่มกรองบนตัวเลขสรุป (ผู้ดูแล) */
+.tiles .tb{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 16px 14px 0;min-height:0;font:inherit;color:inherit;cursor:pointer}
+.tiles .tb span{text-decoration:underline dotted}.tiles .tb[aria-pressed=true] b,.tiles .tb[aria-pressed=true] span{color:var(--acc)}
+/* วันที่ลาครึ่งวันไปแล้ว ยังเลือกอีกครึ่งได้ */
+.d.part:not(.sel){background:linear-gradient(135deg,var(--bg) 60%,var(--paper) 60%)}
+#fHalf:empty{display:none}#fHalf{margin-top:6px;font-size:13px}
 </style>
 </head>
 <body>
@@ -180,7 +186,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
         <div><label>ช่วงเวลา</label><div class="seg" role="radiogroup">
           <label><input type="radio" name="half" value="full" checked>เต็มวัน</label>
           <label><input type="radio" name="half" value="am">ครึ่งเช้า</label>
-          <label><input type="radio" name="half" value="pm">ครึ่งบ่าย</label></div></div>
+          <label><input type="radio" name="half" value="pm">ครึ่งบ่าย</label></div><div class="lockline" id="fHalf" role="status"></div></div>
         <label class="tg"><input type="checkbox" id="rng">เลือกเป็นช่วงวัน (แตะวันแรกแล้วแตะวันสุดท้าย)</label>
         <div class="sum"><div class="big" id="sDays">0<small>วัน</small></div><div class="rg" id="sRange">ยังไม่ได้เลือกวันลา</div></div>
         <label>เหตุผลการลา<textarea id="fReason" maxlength="400" placeholder="ระบุเหตุผลโดยย่อ"></textarea></label>
@@ -252,14 +258,21 @@ const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 function call(action,p){
  if(GAS)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||String(e)))).api(K,action,p||null));
  if(!API_URL)return Promise.reject(new Error('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html'));
- return fetch(API_URL,{method:'POST',body:JSON.stringify({k:K,action,p:p||null})}).then(r=>{if(!r.ok)throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+r.status+')');return r.json()}).then(j=>{if(!j.ok)throw new Error(j.error);return j.data})}
+ /* net:true = เน็ตหลุด/เซิร์ฟเวอร์ไม่ตอบ (ใช้ข้อมูลในเครื่องต่อได้) · ไม่มี net = เซิร์ฟเวอร์ปฏิเสธ (เช่น ลิงก์ถูกปิด) */
+ const netErr=m=>Object.assign(new Error(m),{net:true});
+ return fetch(API_URL,{method:'POST',body:JSON.stringify({k:K,action,p:p||null})}).catch(()=>{throw netErr('ไม่มีอินเทอร์เน็ต หรือเชื่อมต่อเซิร์ฟเวอร์ไม่ได้')})
+  .then(r=>{if(!r.ok)throw netErr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+r.status+')');return r.json().catch(()=>{throw netErr('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง')})}).then(j=>{if(!j.ok)throw new Error(j.error);return j.data})}
 
 function attCall(action,p){return fetch(ATT_URL,{method:'POST',body:JSON.stringify({k:K,action,p:p||null})}).then(r=>{if(!r.ok)throw new Error('เชื่อมต่อระบบแนบไฟล์ไม่ได้ ('+r.status+')');return r.json()}).then(j=>{if(!j.ok)throw new Error(j.error);return j.data})}
 let ATT=null;
+/* ข้อมูลที่จำไว้ในเครื่อง (ใช้แสดงทันทีตอนเปิด และตอนไม่มีเน็ต) */
+const CK='leave2570d_'+K.slice(0,12);
+function saveCache(){try{if(D&&D.role)localStorage.setItem(CK,JSON.stringify({D,A:ATT,at:Date.now()}))}catch(e){}}
 async function loadAtt(){if(!ATT_URL)return;try{ATT=await attCall('list')}catch(e){ATT=null}}
 const attOf=id=>(ATT||[]).filter(a=>a.leave===id);
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* @logic-start — ส่วนคำนวณ (ไม่แตะหน้าจอ) tests/test.js ดึงส่วนนี้ไปทดสอบ */
 const Y=2027,BE=2570;
 const MS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const ML=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -277,7 +290,7 @@ const TYPES=[
 const T=k=>TYPES.find(t=>t.k===k)||TYPES[1];
 const ST={pending:'รออนุมัติ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ',cancelled:'ยกเลิก'};
 const HALF={full:'เต็มวัน',am:'ครึ่งวันเช้า',pm:'ครึ่งวันบ่าย'};
-let D=null,view='record',busy=false,FRESH=false;
+let D=null,view='record',busy=false,FRESH=false,OFF=false;
 const now=new Date();let month=now.getFullYear()===Y?now.getMonth():0;const sel=new Set();let anchor=null;
 const p2=n=>String(n).padStart(2,'0');
 const key=(m,d)=>`${Y}-${p2(m+1)}-${p2(d)}`;
@@ -291,7 +304,7 @@ const fn=n=>Number.isInteger(n)?String(n):Number(n).toFixed(1);
 const active=i=>i.status!=='rejected'&&i.status!=='cancelled';
 function ranges(ds){const a=[...ds].sort();const out=[];let s=null,p=null;const fl=()=>{if(!s)return;const A=dt(s),B=dt(p);out.push(s===p?fd(s):A.getMonth()===B.getMonth()?`${A.getDate()}–${fd(p)}`:`${fd(s)} – ${fd(p)}`)};
  for(const k of a){if(p&&Math.round((dt(k)-dt(p))/864e5)===1){p=k;continue}fl();s=p=k}fl();return out.join(', ')}
-function count(type,dates,half){if(T(type).cal)return dates.length;const h=H();const n=dates.filter(k=>!off(k,h)).length;return half==='full'?n:n*.5}
+function count(type,dates,half,h){if(T(type).cal)return dates.length;h=h||H();const n=dates.filter(k=>!off(k,h)).length;return half==='full'?n:n*.5}
 /* วันเริ่มงาน → วันที่ทำงานครบ 1 ปี (สิทธิลาพักผ่อนเริ่มเมื่อครบ 1 ปี) รับ yyyy-mm-dd / d/m/yyyy ทั้ง พ.ศ. ค.ศ. */
 function yearDone(s){s=String(s??'').trim();let x=null,m;
  if(/^\d{4}-\d{2}-\d{2}T\d/.test(s)){x=new Date(s)}
@@ -303,6 +316,40 @@ function overInfo(t,ds,hf,me){const qv=quota(t,me&&me.annual),u=used(D.items||[]
  const ov=qv==null?0:Math.max(0,u+n-ne-qv)+ne;return{qv,u,n,k1,ne,ov}}
 const quota=(t,annual)=>t.k==='annual'&&annual!=null&&annual!==''&&!isNaN(annual)?Number(annual):t.q;
 const used=(items,k)=>items.filter(i=>i.type===k&&active(i)).reduce((s,i)=>s+(+i.days||0),0);
+/* ครึ่งวันที่ถูกใช้แล้วในแต่ละวัน: Map วันที่ → {am: ใบลา|null, pm: ใบลา|null} (นับเฉพาะใบลาที่รออนุมัติ/อนุมัติแล้ว) */
+function takenHalves(items){const m=new Map();
+ for(const i of items||[])if(active(i))for(const k of i.dates||[]){const e=m.get(k)||{am:null,pm:null},h=i.half==='am'||i.half==='pm'?i.half:'full';
+  if(h!=='pm')e.am=e.am||i;if(h!=='am')e.pm=e.pm||i;m.set(k,e)}
+ return m}
+const fullTaken=e=>!!(e&&e.am&&e.pm);
+/* วันที่ลาไปแล้วครึ่งเดียว → ครึ่งที่ยังว่าง ('am'/'pm') · ไม่ได้ลา หรือลาเต็มวันแล้ว → null */
+const freeHalf=e=>!e||fullTaken(e)?null:e.am?'pm':'am';
+const HALFS={am:'ครึ่งเช้า',pm:'ครึ่งบ่าย'};
+/* ตรวจวันที่เลือก + ช่วงเวลา ก่อนยื่น — คืนข้อความปัญหา หรือ '' ถ้ายื่นได้ */
+function selProblem(type,ds,hf,th){const t=T(type);
+ for(const k of ds){const e=th.get(k);if(!e)continue;
+  if(fullTaken(e))return `วันที่ ${fd(k)} ลาไว้แล้วเต็มวัน`;
+  const fh=freeHalf(e),used=fh==='am'?'pm':'am';
+  if(t.cal)return `วันที่ ${fd(k)} มีลา${HALFS[used]}อยู่แล้ว ${t.n}ต้องลาเต็มวัน`;
+  if(ds.length>1)return `วันที่ ${fd(k)} ลา${HALFS[used]}ไว้แล้ว ยื่นได้เฉพาะ${HALFS[fh]}ของวันนั้น โดยเลือกวันนั้นวันเดียว (แยกเป็นอีกใบ)`;
+  if(hf!==fh)return `วันที่ ${fd(k)} ลา${HALFS[used]}ไว้แล้ว เลือก "${HALFS[fh]}" ได้เท่านั้น`}
+ if(hf!=='full'&&ds.length>1)return 'ลาครึ่งวันเลือกได้ครั้งละ 1 วัน — ถ้าลาหลายวันให้เลือก "เต็มวัน" หรือยื่นวันที่ลาครึ่งวันแยกอีกใบ';
+ return ''}
+/* ช่วงเวลาที่เลือกได้ตามวันที่เลือก: {full,am,pm: true/false, only: ช่วงที่ต้องใช้ หรือ null, why: ข้อความอธิบาย} */
+function halfAllowed(type,ds,th){const t=T(type);
+ if(t.cal)return{full:true,am:false,pm:false,only:'full',why:''};
+ if(ds.length>1)return{full:true,am:false,pm:false,only:'full',why:'เลือกหลายวัน จึงลาได้เฉพาะเต็มวัน — ลาครึ่งวันได้ครั้งละ 1 วัน'};
+ const e=ds.length===1?th.get(ds[0]):null,fh=freeHalf(e);
+ if(fh)return{full:false,am:fh==='am',pm:fh==='pm',only:fh,why:`วันนี้ลา${HALFS[fh==='am'?'pm':'am']}ไว้แล้ว ยื่นได้เฉพาะ${HALFS[fh]}`};
+ return{full:true,am:true,pm:true,only:null,why:''}}
+/* ข้อมูลที่จำไว้ในเครื่อง: ของผู้ดูแล (มีใบลาทุกคน รวมเหตุผลลาป่วย) เก็บไม่เกิน 7 วัน */
+const CACHE_DAYS_ADMIN=7;
+const cacheOk=(c,nowMs)=>!!(c&&c.D&&c.D.role)&&(c.D.role!=='admin'||(+c.at>0&&nowMs-c.at<CACHE_DAYS_ADMIN*864e5));
+/* เซิร์ฟเวอร์ (Code.gs) รองรับให้พนักงานยกเลิกใบลาที่รออนุมัติเองหรือยัง — Code.gs ต้องส่ง caps:{cancel:true} มากับข้อมูล */
+const canCancel=(D,i)=>!!(D&&D.caps&&D.caps.cancel===true&&D.role!=='admin'&&i&&i.status==='pending');
+/* หมายเหตุเมื่อไม่อนุมัติ: ต่อท้ายหมายเหตุเดิม */
+const rejectNote=(old,why)=>{old=String(old||'').trim();why=String(why||'').trim();return why?(old?old+' · ':'')+'เหตุผลที่ไม่อนุมัติ: '+why:old};
+/* @logic-end */
 const tp=k=>`<span class="tp" style="--c:${T(k).c}"><i></i>${esc(T(k).n)}</span>`;
 const st=s=>`<span class="st ${ST[s]?s:'pending'}">${esc(ST[s]||ST.pending)}</span>`;
 function attBadge(i){if(ATT==null||i.type!=='sick')return'';const n=attOf(i.id).length;
@@ -327,8 +374,13 @@ function bindAtt(i,after){$('#ovBox').querySelectorAll('[data-rm]').forEach(x=>x
    ATT=await attCall('attach',{id:i.id,name:file.name,mime,data:await b64(bl)});toast('แนบใบรับรองแพทย์เรียบร้อย');after()}
   catch(x){err(x.message);b.disabled=false;f.disabled=false;b.textContent='อัปโหลดใบรับรองแพทย์'}}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
-function modal(html){$('#ovBox').innerHTML=html;$('#ov').classList.add('on');const f=$('#ovBox').querySelector('button,input,select,textarea');f&&f.focus()}
-const close=()=>$('#ov').classList.remove('on');
+/* ปุ่มย้อนกลับของ Android: เปิดหน้าต่างแล้วเพิ่มประวัติ 1 ขั้น กดย้อนกลับ = ปิดหน้าต่าง ไม่ออกจากแอป */
+let ovHist=false,ovBack=false;
+function modal(html){$('#ovBox').innerHTML=html;$('#ov').classList.add('on');
+ if(!ovHist){try{history.pushState({ov:1},'');ovHist=true}catch(e){}}
+ const f=$('#ovBox').querySelector('button,input,select,textarea');f&&f.focus()}
+const close=()=>{$('#ov').classList.remove('on');if(ovHist){ovHist=false;ovBack=true;try{history.back()}catch(e){ovBack=false}}};
+addEventListener('popstate',()=>{if(ovBack){ovBack=false;return}if(ovHist){ovHist=false;$('#ov').classList.remove('on')}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.dataset.x!==undefined)close()});
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
@@ -347,18 +399,25 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(
 
 /* ----- employee ----- */
 function renderProfile(){const m=D.me||{};const t=m.dept?'แผนก'+m.dept:'';$('#info').textContent=t;$('#info').hidden=!t}
-function taken(){const m=new Map();for(const i of D.items||[])if(active(i))for(const k of i.dates||[])m.set(k,i);return m}
-function renderCal(){const h=H(),t=T($('#fType').value),tk=taken();
+const taken=()=>takenHalves(D.items);
+function renderCal(){const h=H(),t=T($('#fType').value),tk=taken();for(const k of[...sel])if(fullTaken(tk.get(k)))sel.delete(k);
  const first=new Date(Y,month,1).getDay(),n=new Date(Y,month+1,0).getDate();
  let s=DW.map(d=>`<div class="dh">${d}</div>`).join('')+'<div></div>'.repeat(first);
- for(let d=1;d<=n;d++){const k=key(month,d),o=off(k,h),hn=h.get(k),it=tk.get(k),dis=busy||!!it||(!t.cal&&o);
-  const cls=['d',o?'off':'',sel.has(k)?'sel':'',anchor===k?'anc':'',k===todayK?'today':''].join(' ');
-  s+=`<button type="button" class="${cls}" data-k="${k}" ${dis?'disabled':''} aria-pressed="${sel.has(k)}" aria-label="${d} ${ML[month]} ${BE}${hn?' '+esc(hn):''}${it?' ลาแล้ว '+esc(T(it.type).n):''}"><span class="n">${d}</span>${hn?`<span class="h">${esc(hn)}</span>`:''}${it?`<span class="k" style="--c:${T(it.type).c}">${esc(T(it.type).s)}</span>`:''}</button>`}
+ for(let d=1;d<=n;d++){const k=key(month,d),o=off(k,h),hn=h.get(k),e=tk.get(k),fh=freeHalf(e),it=e&&(e.am||e.pm),dis=busy||fullTaken(e)||(!t.cal&&o)||(!!fh&&!!t.cal);
+  const cls=['d',o?'off':'',fh?'part':'',sel.has(k)?'sel':'',anchor===k?'anc':'',k===todayK?'today':''].join(' ');
+  const lab=it?(fh?' ลา'+HALFS[fh==='am'?'pm':'am']+'แล้ว '+esc(T(it.type).n)+' ยื่น'+HALFS[fh]+'ได้':' ลาแล้ว '+esc(T(it.type).n)):'';
+  s+=`<button type="button" class="${cls}" data-k="${k}" ${dis?'disabled':''} aria-pressed="${sel.has(k)}" aria-label="${d} ${ML[month]} ${BE}${hn?' '+esc(hn):''}${lab}"><span class="n">${d}</span>${hn?`<span class="h">${esc(hn)}</span>`:''}${it?`<span class="k" style="--c:${T(it.type).c}">${esc(T(it.type).s)}${fh?(fh==='am'?' บ่าย':' เช้า'):''}</span>`:''}</button>`}
  $('#cal').innerHTML=s;$('#mLabel').textContent=`${ML[month]} ${BE}`;
  $('#months').innerHTML=MS.map((m,i)=>{const has=[...sel].some(k=>+k.slice(5,7)===i+1);return `<button type="button" data-m="${i}" aria-pressed="${i===month}" aria-label="${ML[i]}">${m}${has?'<b></b>':''}</button>`}).join('');
  $('#prev').disabled=month===0;$('#next').disabled=month===11;renderSum()}
 const half=()=>document.querySelector('input[name=half]:checked').value;
-function renderSum(){const t=T($('#fType').value),ds=[...sel],n=count(t.k,ds,half());
+/* ปรับปุ่มช่วงเวลาตามวันที่เลือก (หลายวัน = เต็มวันเท่านั้น · วันที่ลาครึ่งวันไปแล้ว = เหลือครึ่งที่ว่าง) */
+function halfUI(){const a=halfAllowed($('#fType').value,[...sel],taken());
+ document.querySelectorAll('input[name=half]').forEach(r=>{r.disabled=!a[r.value]});
+ const cur=document.querySelector('input[name=half]:checked');
+ if(a.only&&(!cur||cur.value!==a.only)){const r=document.querySelector(`input[name=half][value=${a.only}]`);if(r)r.checked=true}
+ $('#fHalf').textContent=a.why}
+function renderSum(){halfUI();const t=T($('#fType').value),ds=[...sel],n=count(t.k,ds,half());
  $('#sDays').innerHTML=`${fn(n)}<small>${t.cal?'วัน (นับวันหยุดรวม)':'วันทำงาน'}</small>`;
  $('#sRange').textContent=ds.length?ranges(ds):'ยังไม่ได้เลือกวันลา';
  const{qv,u,k1,ne,ov}=overInfo(t,ds,half(),D.me),over=ov>0;
@@ -372,29 +431,31 @@ $('#mbGo').onclick=()=>{$('#slip').scrollIntoView({behavior:matchMedia('(prefers
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=b.dataset.k;
  if($('#rng').checked||e.shiftKey){if(!anchor){anchor=k;renderCal();return}
   const[a,z]=[anchor,k].sort(),h=H(),t=T($('#fType').value),tk=taken();
-  for(let x=dt(a);x<=dt(z);x.setDate(x.getDate()+1)){const kk=`${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`;if(!tk.has(kk)&&(t.cal||!off(kk,h)))sel.add(kk)}
+  /* ช่วงหลายวัน: ข้ามวันที่ลาไว้แล้ว (รวมวันที่ลาครึ่งวันไปแล้ว — อีกครึ่งให้ยื่นแยกเป็นใบวันเดียว) */
+  if(a===z)sel.has(k)?sel.delete(k):sel.add(k);
+  else for(let x=dt(a);x<=dt(z);x.setDate(x.getDate()+1)){const kk=`${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`;if(!tk.has(kk)&&(t.cal||!off(kk,h)))sel.add(kk)}
   anchor=null}else sel.has(k)?sel.delete(k):sel.add(k);
  $('#fErr').textContent='';renderCal()});
 $('#months').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){month=+b.dataset.m;renderCal()}});
 $('#prev').onclick=()=>{if(month>0){month--;renderCal()}};$('#next').onclick=()=>{if(month<11){month++;renderCal()}};
-$('#fType').onchange=()=>{const t=T($('#fType').value),h=H();if(!t.cal)for(const k of[...sel])if(off(k,h))sel.delete(k);
- document.querySelectorAll('input[name=half]').forEach(r=>{r.disabled=!!t.cal;if(t.cal&&r.value==='full')r.checked=true});renderCal()};
+$('#fType').onchange=()=>{const t=T($('#fType').value),h=H(),tk=taken();for(const k of[...sel])if((!t.cal&&off(k,h))||(t.cal&&tk.get(k)))sel.delete(k);renderCal()};
 document.querySelectorAll('input[name=half]').forEach(r=>r.onchange=renderSum);
 $('#rng').onchange=()=>{anchor=null;renderCal()};
 $('#fClear').onclick=()=>{sel.clear();anchor=null;renderCal()};
-$('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fErr').textContent=m};if(!FRESH)return err('กำลังโหลดข้อมูลล่าสุด กรุณารอสักครู่แล้วกดอีกครั้ง');const p=D.me||{};
+$('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fErr').textContent=m};if(!FRESH)return err(OFF?'ไม่มีอินเทอร์เน็ต — ตอนนี้ดูข้อมูลล่าสุดในเครื่องได้อย่างเดียว ยื่นใบลาได้เมื่อเชื่อมต่อแล้ว':'กำลังโหลดข้อมูลล่าสุด กรุณารอสักครู่แล้วกดอีกครั้ง');const p=D.me||{};
  const t=T($('#fType').value),ds=[...sel].sort(),hf=t.cal?'full':half(),n=count(t.k,ds,hf);
  if(!ds.length)return err('กรุณาเลือกวันลาในปฏิทิน');if(!n)return err('วันที่เลือกเป็นวันหยุดทั้งหมด');
+ const bad=selProblem(t.k,ds,hf,taken());if(bad)return err(bad);
  const reason=$('#fReason').value.trim();if(!reason)return err('กรุณาระบุเหตุผลการลา');
  const{k1,ne,ov}=overInfo(t,ds,hf,p),over=ov>0;
  modal(`<h2>ยืนยันการยื่นใบลา</h2><dl class="kv"><dt>ผู้ลา</dt><dd>${esc(p.name)} (${esc(p.emp)})</dd><dt>ประเภท</dt><dd>${tp(t.k)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(ds))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[hf]}</dd><dt>จำนวน</dt><dd>${fn(n)} ${t.cal?'วัน':'วันทำงาน'}</dd><dt>เหตุผล</dt><dd>${esc(reason)}</dd></dl>
  ${ne?`<div class="note warn">ยังทำงานไม่ครบ 1 ปี (ครบ ${esc(fd(k1))}) ตามกฎหมาย สิทธิลาพักผ่อนประจำปีเริ่มเมื่อทำงานครบ 1 ปี วันลาก่อนวันนั้น ${fn(ne)} วันจึงเกินสิทธิ ยื่นได้ บริษัทเป็นผู้พิจารณา</div>`:''}${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(ov)} วัน</div>`:''}${t.k==='sick'&&n>=3?`<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน ${ATT_URL?'โปรดแนบใบรับรองแพทย์ภายหลังได้ที่ ประวัติการลา → แตะใบลานี้':'โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล'}</div>`:''}
- <div class="note warn"><label class="tg"><input type="checkbox" id="ack">ข้าพเจ้ารับรองว่าข้อมูลถูกต้อง และทราบว่าเมื่อกดยืนยันแล้ว จะไม่สามารถแก้ไขหรือยกเลิกใบลานี้ได้ด้วยตนเอง</label></div>
+ <div class="note warn"><label class="tg"><input type="checkbox" id="ack">ข้าพเจ้ารับรองว่าข้อมูลถูกต้อง และทราบว่าเมื่อกดยืนยันแล้ว ${D.caps&&D.caps.cancel===true?'จะแก้ไขเองไม่ได้ (ยกเลิกเองได้เฉพาะขณะยังรออนุมัติ)':'จะไม่สามารถแก้ไขหรือยกเลิกใบลานี้ได้ด้วยตนเอง'}</label></div>
  <div class="err" id="okErr"></div><div class="row"><button class="pri" id="ok" disabled>ยืนยันการลา</button><button data-x>กลับไปแก้ไข</button></div>`);
  $('#ack').onchange=ev=>{$('#ok').disabled=!ev.target.checked};
  $('#ok').onclick=async()=>{const b=$('#ok');b.disabled=true;b.textContent='กำลังบันทึก…';busy=true;
   try{const before=new Set((D.items||[]).map(i=>i.id));D=await call('submit',{type:t.k,dates:ds,half:hf,reason,contact:$('#fContact').value.trim()});
-   sel.clear();$('#fReason').value='';$('#fContact').value='';busy=false;close();render();const nw=(D.items||[]).find(i=>!before.has(i.id));toast('ยื่นใบลาเรียบร้อย'+(nw?' เลขที่ '+nw.no:''));if(ATT_URL)attCall('notify').catch(()=>{})}
+   sel.clear();$('#fReason').value='';$('#fContact').value='';busy=false;saveCache();close();render();const nw=(D.items||[]).find(i=>!before.has(i.id));toast('ยื่นใบลาเรียบร้อย'+(nw?' เลขที่ '+nw.no:''));if(ATT_URL)attCall('notify').catch(()=>{})}
   catch(x){busy=false;b.disabled=false;b.textContent='ยืนยันการลา';$('#okErr').textContent=x.message;renderCal()}}});
 function renderBal(){const an=D.me&&D.me.annual,k1=yearDone(D.me&&D.me.start),young=k1&&k1>todayK;
  $('#bal').innerHTML=TYPES.map(t=>{const qv=quota(t,an),u=used(D.items||[],t.k),pct=qv?Math.min(100,u/qv*100):0,ov=qv!=null&&u>qv;
@@ -404,8 +465,13 @@ function table(rows,adm){return `<div class="scroll"><table class="stack"><thead
 function renderHist(){const it=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  $('#hist').innerHTML=it.length?table(it):'<div class="empty">ยังไม่มีประวัติการลาในปี 2570</div>'}
 $('#hist').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;const i=(D.items||[]).find(x=>x.id===r.dataset.id);if(i)detail(i)});
-function detail(i){modal(`<h2>ใบลาเลขที่ ${esc(i.no)}</h2><p class="lockline">ยืนยันแล้ว · แก้ไขได้โดยผู้ดูแลระบบเท่านั้น</p><dl class="kv"><dt>ประเภท</dt><dd>${tp(i.type)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(i.dates||[]))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[i.half]||''}</dd><dt>จำนวน</dt><dd>${fn(+i.days||0)} วัน</dd><dt>เหตุผล</dt><dd>${esc(i.reason)}</dd><dt>ติดต่อ</dt><dd>${esc(i.contact||'-')}</dd><dt>สถานะ</dt><dd>${st(i.status)}</dd>${i.note?`<dt>หมายเหตุผู้ดูแล</dt><dd>${esc(i.note)}</dd>`:''}<dt>ยื่นเมื่อ</dt><dd>${esc(fts(i.createdAt))}</dd></dl>${attSection(i)}<div class="row"><button class="pri" id="dPrint">พิมพ์ใบลา</button><button data-x>ปิด</button></div>`);
+function detail(i){const cc=canCancel(D,i);modal(`<h2>ใบลาเลขที่ ${esc(i.no)}</h2><p class="lockline">ยืนยันแล้ว · แก้ไขได้โดยผู้ดูแลระบบเท่านั้น${cc?' · ยกเลิกเองได้ขณะยังรออนุมัติ':''}</p><dl class="kv"><dt>ประเภท</dt><dd>${tp(i.type)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(i.dates||[]))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[i.half]||''}</dd><dt>จำนวน</dt><dd>${fn(+i.days||0)} วัน</dd><dt>เหตุผล</dt><dd>${esc(i.reason)}</dd><dt>ติดต่อ</dt><dd>${esc(i.contact||'-')}</dd><dt>สถานะ</dt><dd>${st(i.status)}</dd>${i.note?`<dt>หมายเหตุผู้ดูแล</dt><dd>${esc(i.note)}</dd>`:''}<dt>ยื่นเมื่อ</dt><dd>${esc(fts(i.createdAt))}</dd></dl>${attSection(i)}<div class="err" id="dErr"></div><div class="row"><button class="pri" id="dPrint">พิมพ์ใบลา</button><button data-x>ปิด</button>${cc?'<button type="button" class="danger" id="dCancel" style="margin-left:auto">ยกเลิกใบลานี้</button>':''}</div>`);
  bindAtt(i,()=>{renderHist();detail(i)});
+ /* ยกเลิกใบลาที่ยังรออนุมัติ (แสดงเฉพาะเมื่อ Code.gs รองรับ — ดู apps-script/README.md) */
+ const cb=$('#dCancel');if(cb)cb.onclick=async()=>{if(!FRESH){$('#dErr').textContent='กำลังโหลดข้อมูลล่าสุด หรือยังไม่มีอินเทอร์เน็ต กรุณาลองใหม่';return}
+  if(!cb.dataset.c){cb.dataset.c=1;cb.textContent='กดอีกครั้งเพื่อยืนยันยกเลิกใบลา '+(i.no||'');return}
+  cb.disabled=true;busy=true;try{D=await call('cancel',{id:i.id});busy=false;saveCache();close();render();toast('ยกเลิกใบลาแล้ว')}
+  catch(x){busy=false;cb.disabled=false;cb.textContent='ยกเลิกใบลานี้';delete cb.dataset.c;$('#dErr').textContent=x.message}};
  $('#dPrint').onclick=()=>printSlip(i,D.me||{})}
 function printSlip(i,p){const t=T(i.type),r=(a,b)=>`<tr><th>${a}</th><td>${b}</td></tr>`;
  $('#print').innerHTML=`<header><div style="display:flex;align-items:center;gap:16px">${$('.head .badge').outerHTML}<div><b style="font-size:20px">${esc(D.company)}</b><br><small>ฝ่ายทรัพยากรบุคคล · แบบ HR-01</small></div></div><div style="text-align:right"><b style="font-size:24px">ใบลา</b><br><small>เลขที่ ${esc(i.no)}</small></div></header>
@@ -416,7 +482,9 @@ function printSlip(i,p){const t=T(i.type),r=(a,b)=>`<tr><th>${a}</th><td>${b}</t
 
 /* ----- admin ----- */
 function renderAdmin(){const rows=[...(D.items||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
- $('#aTiles').innerHTML=[[(D.emps||[]).filter(e=>e.active).length,'พนักงาน'],[rows.length,'ใบลาทั้งหมด'],[rows.filter(r=>r.status==='pending').length,'รออนุมัติ'],[fn(rows.filter(active).reduce((s,r)=>s+(+r.days||0),0)),'วันลารวม']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ /* แตะ "รออนุมัติ" = กรองเฉพาะใบที่รออนุมัติ (แตะอีกครั้ง หรือแตะ "ใบลาทั้งหมด" = ดูทั้งหมด) */
+ const fs0=$('#aS').value;
+ $('#aTiles').innerHTML=[[(D.emps||[]).filter(e=>e.active).length,'พนักงาน'],[rows.length,'ใบลาทั้งหมด','all'],[rows.filter(r=>r.status==='pending').length,'รออนุมัติ','pending'],[fn(rows.filter(active).reduce((s,r)=>s+(+r.days||0),0)),'วันลารวม']].map(([v,l,f])=>f?`<button type="button" class="tb" data-tf="${f}" aria-pressed="${f==='pending'?fs0==='pending':!fs0}" aria-label="${l} ${v} — แตะเพื่อ${f==='pending'?'ดูเฉพาะใบที่รออนุมัติ':'ดูทุกสถานะ'}"><b>${v}</b><span>${l}</span></button>`:`<div><b>${v}</b><span>${l}</span></div>`).join('');
  const es0=[...(D.emps||[])].sort((a,b)=>String(a.emp).localeCompare(String(b.emp))),eSel=$('#aE'),cur=eSel.value;
  eSel.innerHTML='<option value="">ทุกคน</option>'+es0.map(e=>`<option value="${esc(e.emp)}">${esc(e.name||'-')} (${esc(e.emp)})${e.active?'':' – ลาออก'}</option>`).join('');eSel.value=es0.some(e=>String(e.emp)===cur)?cur:'';
  $('#aNames').innerHTML=es0.map(e=>`<option value="${esc(e.name||'')}">${esc(e.emp)} · ${esc(e.dept||'ไม่ระบุแผนก')}</option>`).join('');
@@ -438,11 +506,17 @@ $('#aCsv').onclick=()=>{if(!aF.length)return toast('ไม่มีใบลา�
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
  const d=new Date();a.download=`leave-2570_${d.getFullYear()+543}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),0);setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(`ดาวน์โหลด ${aF.length} รายการ`)};
 ['aE','aQ','aT','aS','aM'].forEach(id=>$('#'+id).addEventListener('input',renderAdmin));
+$('#aTiles').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;
+ $('#aS').value=b.dataset.tf==='pending'&&$('#aS').value!=='pending'?'pending':'';renderAdmin();
+ $('#aList').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 $('#aRef').onclick=async()=>{const b=$('#aRef');b.disabled=true;try{[D]=await Promise.all([call('init'),loadAtt()]);render();toast('อัปเดตข้อมูลแล้ว')}catch(e){toast(e.message)}b.disabled=false};
 $('#aList').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)manage(r.dataset.id)});
 function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
  modal(`<h2>จัดการใบลา ${esc(String(i.no||'').replace(/\/\d{4}$/,''))}</h2><p>${esc(i.name)} (${esc(i.emp)}) · ยื่นเมื่อ ${esc(fts(i.createdAt))}</p>${attSection(i,true)}
- <div class="row" style="margin-bottom:12px"><button class="pri" data-q="approved">อนุมัติ</button><button data-q="rejected">ไม่อนุมัติ</button></div><div class="grid">
+ ${i.half&&i.half!=='full'&&(i.dates||[]).length>1?`<div class="note warn">ใบลานี้ระบุ${esc(HALF[i.half]||'ครึ่งวัน')}แต่มี ${(i.dates||[]).length} วัน ระบบนับวันละครึ่ง (รวม ${fn(+i.days||0)} วัน) — ตรวจกับพนักงานว่าตั้งใจลาครึ่งวันทุกวันหรือไม่</div>`:''}
+ <div class="row" style="margin-bottom:12px"><button class="pri" data-q="approved">อนุมัติ</button><button data-q="rejected" id="eRej">ไม่อนุมัติ</button></div>
+ <div id="rejBox" hidden class="note warn"><label>เหตุผลที่ไม่อนุมัติ (ไม่บังคับ · พนักงานมองเห็นในหมายเหตุผู้ดูแล)<textarea id="rejWhy" maxlength="300" placeholder="เช่น ช่วงนั้นคนไม่พอ กรุณาเลื่อนวัน"></textarea></label>
+ <div class="row" style="margin-top:8px"><button type="button" class="danger" id="rejOk">ยืนยันไม่อนุมัติ</button><button type="button" id="rejNo">ยกเลิก</button></div></div><div class="grid">
  <label>ประเภท<select id="eT">${TYPES.map(t=>`<option value="${t.k}"${t.k===i.type?' selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
  <label>สถานะ<select id="eS">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===i.status?' selected':''}>${v}</option>`).join('')}</select></label>
  <label>ช่วงเวลา<select id="eH">${Object.entries(HALF).map(([k,v])=>`<option value="${k}"${k===i.half?' selected':''}>${v}</option>`).join('')}</select></label></div>
@@ -451,7 +525,7 @@ function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
  <label style="margin-top:12px">หมายเหตุผู้ดูแล (พนักงานมองเห็น)<input id="eN" value="${esc(i.note||'')}"></label>
  <div class="err" id="eErr" style="margin-top:8px"></div>
  <div class="row" style="margin-top:12px"><button class="pri" id="eOk">บันทึกการแก้ไข</button><button id="ePrint">พิมพ์ใบลา</button><button data-x>ปิด</button><button class="danger" id="eDel" style="margin-left:auto">ลบใบลา</button></div>`);
- const run=async(action,p,msg,btn)=>{btn.disabled=true;$('#eErr').textContent='';try{D=await call(action,p);close();render();toast(msg)}catch(x){btn.disabled=false;$('#eErr').textContent=x.message}};
+ const run=async(action,p,msg,btn)=>{btn.disabled=true;$('#eErr').textContent='';try{D=await call(action,p);saveCache();close();render();toast(msg)}catch(x){btn.disabled=false;$('#eErr').textContent=x.message}};
  const pd=t=>{let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),d,mo,y;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=t.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);if(!m)return null;d=+m[1];mo=+m[2];y=m[3]?+m[3]:2570;if(y<100)y+=2500;if(y>2400)y-=543}
    const x=new Date(Date.UTC(y,mo-1,d));if(y!==2027||x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return x.toISOString().slice(0,10)};
  const save=(btn,msg)=>{const raw=$('#eD').value.split(/[\s,]+/).filter(Boolean),ps=raw.map(pd),bad=raw.filter((t,j)=>!ps[j]);
@@ -459,7 +533,11 @@ function manage(id){const i=(D.items||[]).find(x=>x.id===id);if(!i)return;
   const ds=[...new Set(ps)].sort();
   run('update',{id,type:$('#eT').value,status:$('#eS').value,half:$('#eH').value,dates:ds,reason:$('#eR').value.trim(),note:$('#eN').value.trim()},msg,btn)};
  $('#eOk').onclick=e=>save(e.target,'บันทึกแล้ว');
- $('#ovBox').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#eS').value=b.dataset.q;save(b,ST[b.dataset.q])});
+ $('#ovBox').querySelector('[data-q=approved]').onclick=e=>{$('#eS').value='approved';save(e.target,ST.approved)};
+ /* ไม่อนุมัติ: ถามเหตุผลก่อน (เว้นว่างได้) แล้วเก็บต่อท้าย "หมายเหตุผู้ดูแล" — ใช้คำสั่ง update เดิมของ Code.gs ไม่ต้องแก้เซิร์ฟเวอร์ */
+ $('#eRej').onclick=()=>{$('#rejBox').hidden=false;$('#rejWhy').focus()};
+ $('#rejNo').onclick=()=>{$('#rejBox').hidden=true};
+ $('#rejOk').onclick=e=>{const n=$('#eN'),base=n.dataset.base??n.value;n.dataset.base=base;$('#eS').value='rejected';n.value=rejectNote(base,$('#rejWhy').value);save(e.target,ST.rejected)};
  bindAtt(i,()=>{renderAdmin();manage(id)});
  $('#ePrint').onclick=()=>printSlip(i,(D.emps||[]).find(e=>e.emp===i.emp)||{});
  $('#eDel').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='กดอีกครั้งเพื่อยืนยันการลบถาวร';return}run('remove',{id},'ลบใบลาแล้ว',b)}}
@@ -498,23 +576,33 @@ function render(){$('#coName').textContent=D.company||'บริษัท ศิ
    if(v.length<20)return toast('ลิงก์ไม่ถูกต้อง กรุณาคัดลอกลิงก์ส่วนตัวทั้งหมดมาวาง');
    try{localStorage.setItem('leave2570k',v);location.reload()}catch(e){location.href='./?k='+v}};return}
  /* แสดงข้อมูลที่จำไว้ในเครื่องทันที แล้วอัปเดตจากเซิร์ฟเวอร์ตามหลัง */
- const CK='leave2570d_'+K.slice(0,12),save=()=>{try{localStorage.setItem(CK,JSON.stringify({D,A:ATT}))}catch(e){}};
- const pInit=call('init'),pAtt=loadAtt(),pFast=ATT_URL?attCall('init').catch(()=>null):Promise.resolve(null);let booted=false,done=false;
+ const pInit=call('init'),pAtt=loadAtt(),pFast=ATT_URL?attCall('init').catch(()=>null):Promise.resolve(null);let booted=false,done=false,cachedAt=0;
  const boot=()=>{booted=true;$('#state').hidden=true;
   const adm=D.role==='admin';$('#tabs').hidden=!adm;$('#role').textContent=adm?'ผู้ดูแลระบบ':(D.me&&D.me.name)||'พนักงาน';
   document.querySelector('#tabs [data-v=record]').hidden=adm;document.querySelector('#tabs [data-v=admin]').hidden=!adm;
   render();show(adm?'admin':'record')};
- try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.D&&c.D.role){D=c.D;ATT=c.A||null;$('#sync').hidden=false;boot()}}catch(e){}
+ try{const c=JSON.parse(localStorage.getItem(CK)||'null');
+  if(cacheOk(c,Date.now())){D=c.D;ATT=c.A||null;cachedAt=+c.at||0;$('#sync').hidden=false;boot()}
+  else if(c)localStorage.removeItem(CK)}catch(e){} /* ข้อมูลผู้ดูแลที่เก่าเกิน 7 วัน ลบทิ้ง */
  /* ข้อมูลเบื้องต้นแบบเร็ว (อ่านอย่างเดียว) ใช้แสดงก่อนเมื่อยังไม่มีข้อมูลในเครื่อง */
- pFast.then(f=>{if(!f||booted||done||!f.role)return;ATT=f.att||ATT;delete f.att;D=f;$('#sync').hidden=false;boot()});
- pAtt.then(()=>{if(!D)return;save();if(booted)D.role==='admin'?renderAdmin():renderHist()});
- try{D=await pInit;done=true}catch(e){done=true;try{localStorage.removeItem(CK)}catch(x){}
+ pFast.then(f=>{if(!f||booted||done||!f.role)return;ATT=f.att||ATT;delete f.att;D=f;cachedAt=Date.now();$('#sync').hidden=false;boot()});
+ pAtt.then(()=>{if(!D)return;if(FRESH)saveCache();if(booted)D.role==='admin'?renderAdmin():renderHist()});
+ let timer=0;
+ const fresh=d=>{D=d;FRESH=true;OFF=false;$('#sync').hidden=true;$('#sync').textContent='⟳ กำลังอัปเดต…';saveCache();
+  if(booted)render();else boot();
+  if(D.role==='admin'){renderPush();
+   if(!timer)timer=setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{[D]=await Promise.all([call('init'),loadAtt()]);saveCache();renderAdmin()}catch(e){}},60000)}};
+ /* ไม่มีเน็ต แต่มีข้อมูลในเครื่อง → แสดงข้อมูลล่าสุดต่อ (ดูอย่างเดียว) แล้วโหลดใหม่เองเมื่อเน็ตกลับมา */
+ const offline=e=>{OFF=true;const c=$('#sync');c.hidden=false;c.textContent='⚠ ออฟไลน์ · ข้อมูล ณ '+(cachedAt?fts(new Date(cachedAt).toISOString()):'ล่าสุดในเครื่อง');
+  toast(e.message+' — แสดงข้อมูลล่าสุดที่บันทึกไว้ในเครื่อง');
+  const retry=async()=>{c.textContent='⟳ กำลังอัปเดต…';try{const[d]=await Promise.all([call('init'),loadAtt()]);fresh(d)}catch(x){if(x.net)offline(x);else location.reload()}};
+  addEventListener('online',retry,{once:true})};
+ try{const d=await pInit;done=true;fresh(d)}catch(e){done=true;
+  if(e.net&&booted)return offline(e);
+  try{localStorage.removeItem(CK)}catch(x){}
   for(const v of ['record','admin','rights'])$('#v-'+v).hidden=true;$('#tabs').hidden=true;$('#sync').hidden=true;
-  $('#state').hidden=false;$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent='ไม่ได้ยืนยันตัวตน';return}
- FRESH=true;$('#sync').hidden=true;save();
- if(booted)render();else boot();
- if(D.role==='admin')renderPush();
- if(D.role==='admin')setInterval(async()=>{if(document.visibilityState!=='visible'||$('#ov').classList.contains('on')||view!=='admin')return;try{[D]=await Promise.all([call('init'),loadAtt()]);save();renderAdmin()}catch(e){}},60000)})();
+  $('#state').hidden=false;$('#state').className='note warn';$('#state').textContent=e.message;$('#role').textContent=e.net?'ออฟไลน์':'ไม่ได้ยืนยันตัวตน';
+  if(e.net)addEventListener('online',()=>location.reload(),{once:true})}})();
 }
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
