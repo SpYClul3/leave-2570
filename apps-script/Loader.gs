@@ -1,12 +1,19 @@
 /**
  * ตัวโหลดระบบแนบใบรับรองแพทย์ — วางไฟล์นี้ใน Apps Script ครั้งเดียว
- * โค้ดจริงอยู่บน GitHub (apps-script/Upload.gs) แก้บน GitHub แล้วมีผลเองภายใน ~10 นาที
- * ไม่ต้องกด Deploy ใหม่อีก
+ * โค้ดจริงอยู่บน GitHub (apps-script/Upload.gs) ในสาขาปล่อยใช้งาน 'upload-live' (ไม่ใช่ main)
+ * แก้บน main ได้ตามสบาย ยังไม่มีผล — จะใช้งานจริงเมื่อนำไปไว้ในสาขา upload-live แล้ว (มีผลภายใน ~10 นาที)
+ * ไม่ต้องกด Deploy ใหม่อีก (ดูขั้นตอนใน apps-script/README.md)
+ *
+ * ถ้ายังไม่ได้สร้างสาขา upload-live (GitHub ตอบ 404) จะใช้ main ไปก่อนเหมือนเดิม จนกว่าจะสร้าง
+ * เมื่อสร้างสาขาแล้ว แนะนำให้แก้ FALLBACK_TO_MAIN_ เป็น false เพื่อล็อกให้ใช้เฉพาะสาขาปล่อยใช้งาน
  *
  * กันระบบล่ม: โค้ดที่โหลดมาต้องคอมไพล์ผ่านและมีฟังก์ชันหลักครบก่อนจึงจะใช้
  * ถ้าโหลดจาก GitHub ไม่ได้ หรือโค้ดใหม่เสีย จะใช้ "สำเนาที่ใช้ได้ล่าสุด" ที่เก็บไว้ใน Script Properties แทน
  */
-const CODE_URL = 'https://raw.githubusercontent.com/spyclul3/leave-2570/main/apps-script/Upload.gs';
+const REPO_ = 'spyclul3/leave-2570';
+const RELEASE_BRANCH_ = 'upload-live';  // สาขาที่ใช้งานจริง — push เข้า main จะไม่มีผลกับระบบ
+const FALLBACK_TO_MAIN_ = true;         // true = ถ้ายังไม่มีสาขา upload-live (404) ใช้ main ไปก่อน · false = ไม่ใช้ main เลย (ใช้สำเนาที่ใช้ได้ล่าสุดแทน)
+const codeUrl_ = branch => 'https://raw.githubusercontent.com/' + REPO_ + '/' + branch + '/apps-script/Upload.gs';
 const MARKERS_ = ['function doPost', 'function doGet', 'function handle_', 'function setup'];
 const GOOD_ = 'upload_good';        // Script Properties: upload_good_meta + upload_good_<ช่อง a/b>_<ลำดับ>
 const CHUNK_BYTES_ = 8000;          // Script Properties เก็บได้ ~9KB ต่อค่า จึงแบ่งเป็นชิ้น
@@ -91,7 +98,11 @@ function load_() {
   if (src) return src; // ที่อยู่ในแคชผ่านการตรวจมาแล้ว
   let why = '';
   try {
-    const r = UrlFetchApp.fetch(CODE_URL, { muteHttpExceptions: true });
+    let r = UrlFetchApp.fetch(codeUrl_(RELEASE_BRANCH_), { muteHttpExceptions: true });
+    if (r.getResponseCode() === 404 && FALLBACK_TO_MAIN_) {
+      console.warn('ยังไม่มีสาขา ' + RELEASE_BRANCH_ + ' บน GitHub — ใช้ main ไปก่อน');
+      r = UrlFetchApp.fetch(codeUrl_('main'), { muteHttpExceptions: true });
+    }
     if (r.getResponseCode() !== 200) why = 'GitHub ตอบ ' + r.getResponseCode();
     else {
       const fresh = r.getContentText();
@@ -137,5 +148,7 @@ function setup() {
   LockService.getScriptLock();
   CacheService.getScriptCache().remove('upload_src');
   run_('setup');
-  Logger.log('พร้อมใช้งาน: โหลดโค้ดจาก GitHub สำเร็จ' + (lastGood_() ? ' · เก็บสำเนาที่ใช้ได้ล่าสุดไว้แล้ว' : ''));
+  let src = RELEASE_BRANCH_;
+  try { if (UrlFetchApp.fetch(codeUrl_(RELEASE_BRANCH_), { muteHttpExceptions: true }).getResponseCode() === 404) src = FALLBACK_TO_MAIN_ ? 'main (ยังไม่มีสาขา ' + RELEASE_BRANCH_ + ')' : 'สำเนาที่ใช้ได้ล่าสุด (ยังไม่มีสาขา ' + RELEASE_BRANCH_ + ')'; } catch (err) {}
+  Logger.log('พร้อมใช้งาน: โหลดโค้ดจาก ' + src + ' สำเร็จ' + (lastGood_() ? ' · เก็บสำเนาที่ใช้ได้ล่าสุดไว้แล้ว' : ''));
 }
