@@ -251,7 +251,8 @@ const TK='<?!= k ?>';
 const K=TK.indexOf('<'+'?')===0?(()=>{let q=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
  try{if(q){localStorage.setItem('leave2570k',q);
    /* เก็บรหัสในเครื่องแล้ว — ลบออกจากแถบที่อยู่ ไม่ให้ติดไปกับประวัติ/ภาพหน้าจอ/การแชร์ลิงก์ */
-   const u=new URL(location.href);u.searchParams.delete('k');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
+   /* ซ่อนรหัสเฉพาะตอนเปิดเป็นแอปบนหน้าจอแล้ว — ในเบราว์เซอร์ต้องคงรหัสไว้ในลิงก์ ไม่อย่างนั้น "เพิ่มไปยังหน้าจอโฮม/ติดตั้งแอป" จะบันทึกลิงก์ที่ไม่มีรหัส แล้วแอปเปิดไม่ได้ */
+   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){const u=new URL(location.href);u.searchParams.delete('k');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}
   else q=(localStorage.getItem('leave2570k')||'').replace(/[^A-Za-z0-9]/g,'')}catch(e){}return q})():TK;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
