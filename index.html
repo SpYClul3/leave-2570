@@ -460,7 +460,8 @@ $('#slip').addEventListener('submit',e=>{e.preventDefault();const err=m=>{$('#fE
  const bad=selProblem(t.k,ds,hf,taken());if(bad)return err(bad);
  const reason=$('#fReason').value.trim();if(!reason)return err('กรุณาระบุเหตุผลการลา');
  const{k1,ne,ov}=overInfo(t,ds,hf,p),over=ov>0;
- modal(`<h2>ยืนยันการยื่นใบลา</h2><dl class="kv"><dt>ผู้ลา</dt><dd>${esc(p.name)} (${esc(p.emp)})</dd><dt>ประเภท</dt><dd>${tp(t.k)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(ds))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[hf]}</dd><dt>จำนวน</dt><dd>${fn(n)} ${t.cal?'วัน':'วันทำงาน'}</dd><dt>เหตุผล</dt><dd>${esc(reason)}</dd></dl>
+ const oy=+ds[0].slice(0,4);
+ modal(`<h2>ยืนยันการยื่นใบลา</h2>${oy!==nowY?`<div class="note warn" style="font-size:18px;font-weight:600">⚠️ คุณกำลังยื่นลาของปี <span style="font-size:24px">${oy+543}</span> (ไม่ใช่ปีนี้ ${nowY+543}) — ตรวจวันที่ให้ถูกต้องก่อนยืนยัน</div>`:''}<dl class="kv"><dt>ผู้ลา</dt><dd>${esc(p.name)} (${esc(p.emp)})</dd><dt>ประเภท</dt><dd>${tp(t.k)}</dd><dt>วันที่ลา</dt><dd>${esc(ranges(ds))}</dd><dt>ช่วงเวลา</dt><dd>${HALF[hf]}</dd><dt>จำนวน</dt><dd>${fn(n)} ${t.cal?'วัน':'วันทำงาน'}</dd><dt>เหตุผล</dt><dd>${esc(reason)}</dd></dl>
  ${ne?`<div class="note warn">ยังทำงานไม่ครบ 1 ปี (ครบ ${esc(fd(k1))}) ตามกฎหมาย สิทธิลาพักผ่อนประจำปีเริ่มเมื่อทำงานครบ 1 ปี วันลาก่อนวันนั้น ${fn(ne)} วันจึงเกินสิทธิ ยื่นได้ บริษัทเป็นผู้พิจารณา</div>`:''}${over?`<div class="note warn">ใบลานี้เกินสิทธิ ${fn(ov)} วัน</div>`:''}${t.k==='sick'&&n>=3?`<div class="note">ลาป่วยตั้งแต่ 3 วันทำงาน ${ATT_URL?'โปรดแนบใบรับรองแพทย์ภายหลังได้ที่ ประวัติการลา → แตะใบลานี้':'โปรดเตรียมใบรับรองแพทย์ยื่นต่อฝ่ายบุคคล'}</div>`:''}
  <div class="note warn"><label class="tg"><input type="checkbox" id="ack">ข้าพเจ้ารับรองว่าข้อมูลถูกต้อง และทราบว่าเมื่อกดยืนยันแล้ว ${D.caps&&D.caps.cancel===true?'จะแก้ไขเองไม่ได้ (ยกเลิกเองได้เฉพาะขณะยังรออนุมัติ)':'จะไม่สามารถแก้ไขหรือยกเลิกใบลานี้ได้ด้วยตนเอง'}</label></div>
  <div class="err" id="okErr"></div><div class="row"><button class="pri" id="ok" disabled>ยืนยันการลา</button><button data-x>กลับไปแก้ไข</button></div>`);
@@ -581,7 +582,7 @@ function renderHol(){const hs=[...((D&&D.holidays)||[])].filter(h=>String(h.d).s
  $('#holBody').innerHTML=hs.map(h=>`<tr><td style="white-space:nowrap">${esc(fd(h.d))}</td><td>${isNaN(dt(h.d))?'':DWL[dt(h.d).getDay()]}</td><td>${esc(h.n)}</td></tr>`).join('')}
 /* ----- หลายปี: ตัวเลือกปี + ดูย้อนหลัง ----- */
 const nowY=now.getFullYear();
-const yOpen=()=>(D&&D.caps&&D.caps.years)||{min:Math.max(FIRST_Y,nowY-1),max:Math.max(FIRST_Y,nowY+1)};
+const yOpen=()=>(D&&D.caps&&D.caps.years)||{min:Math.max(FIRST_Y,nowY-1),max:Math.max(FIRST_Y,now.getMonth()>=10?nowY+1:nowY)};
 const yMax=()=>Math.max(yOpen().max,...(D&&D.items||[]).map(yOf),FIRST_Y);
 const yList=()=>{const a=[];for(let y=FIRST_Y;y<=yMax();y++)a.push(y);return a};
 let yPicked=false;
