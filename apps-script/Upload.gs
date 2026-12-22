@@ -240,7 +240,7 @@ function fastInit_(ss, k) {
   const lv = ss.getSheetByName('ใบลา').getDataRange().getValues(), c = cols_(lv[0], LEAVE_COLS_);
   const deptOf = {}; base.emps.forEach(e => { deptOf[e.emp] = e.dept; });
   let items = lv.slice(1).filter(r => r[c.id]).map(r => ({
-    no: String(r[c.no]), emp: empId_(r[c.emp]), name: String(r[c.name]), dept: String(r[c.dept] || deptOf[empId_(r[c.emp])] || ''),
+    no: String(r[c.no]), emp: empId_(r[c.emp]), name: String(r[c.name]), dept: String(deptOf[empId_(r[c.emp])] || r[c.dept] || ''), /* แผนกปัจจุบันของพนักงาน (เหมือน Code.gs เดิม) */
     type: TYPE_KEY_[String(r[c.type]).trim()] || 'personal', typeName: String(r[c.type]).trim(),
     dates: String(r[c.dates] instanceof Date ? Utilities.formatDate(r[c.dates], 'Asia/Bangkok', 'yyyy-MM-dd') : r[c.dates]).split(/[\s,]+/).filter(Boolean).map(ce_),
     half: HALF_KEY_[String(r[c.half]).trim()] || 'full', days: Number(r[c.days]) || 0, reason: String(r[c.reason]), contact: String(r[c.contact]),
