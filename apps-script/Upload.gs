@@ -445,9 +445,12 @@ const ST_NAME_ = { pending: 'รออนุมัติ', approved: 'อนุ�
 const MSHORT_ = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const thDate_ = k => { const [y, m, d] = k.split('-').map(Number); return d + ' ' + MSHORT_[m - 1] + ' ' + (y + 543); };
 
-function yearsOpen_(admin) {
-  const y = +Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy');
-  return { min: admin ? FIRST_YEAR_ : Math.max(FIRST_YEAR_, y - 1), max: Math.max(FIRST_YEAR_, y + 1) };
+/* ปีหน้าเปิดให้ยื่นตั้งแต่ 1 พ.ย. (กันยื่นลาผิดปี) · ผู้ดูแลแก้วันที่เป็นปีหน้าได้ตลอด */
+const NEXT_YEAR_FROM_MONTH_ = 11;
+function yearsOpen_(admin, forEdit) {
+  const now = new Date(), y = +Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy'), m = +Utilities.formatDate(now, 'Asia/Bangkok', 'MM');
+  const max = forEdit && admin ? y + 1 : (m >= NEXT_YEAR_FROM_MONTH_ ? y + 1 : y);
+  return { min: admin ? FIRST_YEAR_ : Math.max(FIRST_YEAR_, y - 1), max: Math.max(FIRST_YEAR_, max), nextFrom: NEXT_YEAR_FROM_MONTH_ };
 }
 
 function cleanDates_(arr, admin) {
@@ -462,7 +465,7 @@ function cleanDates_(arr, admin) {
   });
   const ds = Array.from(new Set(out)).sort(), y = +ds[0].slice(0, 4);
   if (ds.some(k => +k.slice(0, 4) !== y)) throw new Error('ใบลาหนึ่งใบต้องอยู่ในปีเดียวกัน ถ้าลาข้ามปี กรุณายื่นแยกเป็นปีละใบ');
-  const yo = yearsOpen_(admin);
+  const yo = yearsOpen_(admin, true);
   if (y < yo.min || y > yo.max) throw new Error('ยื่นลาได้เฉพาะปี ' + (yo.min + 543) + '–' + (yo.max + 543));
   return ds;
 }

@@ -1,4 +1,4 @@
-/* ทดสอบระบบใบลาหลายปีใน Upload.gs (จำลองบริการของ Google · นาฬิกาจำลอง 1 มิ.ย. 2570) — รัน: node tests/server.test.js */
+/* ทดสอบระบบใบลาหลายปีใน Upload.gs (จำลองบริการของ Google · นาฬิกาจำลอง 15 พ.ย. 2570) — รัน: node tests/server.test.js */
 const fs=require('fs'),vm=require('vm'),crypto=require('crypto');
 const H=['เลขที่ใบลา','รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','ประเภทการลา','วันที่ลา (ค.ศ.)','ช่วงเวลา','จำนวนวัน','เหตุผล','ติดต่อระหว่างลา','สถานะ','ยื่นเมื่อ','หมายเหตุผู้ดูแล','แก้ไขล่าสุด','รหัสอ้างอิง (ห้ามแก้)'];
 const S={'ตั้งค่า':[['รายการ','ค่า'],['ชื่อบริษัท','บริษัท ศิวภัทรไฟฟ้า'],['รหัสผู้ดูแลระบบ (ห้ามเผยแพร่)','ADMINKEY00000000000000000']],
@@ -12,7 +12,7 @@ const mk=n=>({getDataRange:()=>({getValues:()=>S[n].map(r=>r.slice()),getDisplay
  getRange:(r,c,nr,nc)=>({getNumberFormats:()=>[new Array(nc||1).fill('General')],setNumberFormats(){return this},setValues:v=>{S[n][r-1]=S[n][r-1]||[];v[0].forEach((x,j)=>S[n][r-1][c-1+j]=x)},setValue:x=>{S[n][r-1][c-1]=x}}),
  insertSheet(){}});
 const props={},cache={};
-const RD=Date;class FD extends RD{constructor(...a){super(...(a.length?a:[RD.parse('2027-06-01T03:00:00Z')]))}static now(){return RD.parse('2027-06-01T03:00:00Z')}};const ctx={JSON,String,Date:FD,Error,Number,Math,BigInt,isNaN,Array,Set,Object,RegExp,
+const RD=Date;class FD extends RD{constructor(...a){super(...(a.length?a:[RD.parse('2027-11-15T03:00:00Z')]))}static now(){return RD.parse('2027-11-15T03:00:00Z')}};const ctx={JSON,String,Date:FD,Error,Number,Math,BigInt,isNaN,Array,Set,Object,RegExp,
 SpreadsheetApp:{openById:()=>({getSheetByName:n=>S[n]?mk(n):null}),flush(){}},
 CacheService:{getScriptCache:()=>({get:()=>null,put(){}})},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>props[k]=v})},
 LockService:{getScriptLock:()=>({waitLock(){},tryLock:()=>true,releaseLock(){}})},
@@ -62,3 +62,10 @@ r=call(AD,'remove',{id:'L-OLD'});ok('admin delete',r.ok&&S['ใบลา'].lengt
 r=call(E7,'submit',{type:'personal',dates:['2027-01-19'],reason:'x'});ok('numbering continues after delete (max+1)',S['ใบลา'].at(-1)[0]==='007-07/2570',S['ใบลา'].at(-1)[0]);
 r=call(E7,'init');ok('employee sees only own',r.data.items.every(i=>i.emp==='007'));ok('items span years',new Set(r.data.items.map(i=>i.no.slice(-4))).size===2);
 console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน`);
+/* เดือนมิถุนายน: ยังไม่เปิดปีหน้า (เปิดตั้งแต่ 1 พ.ย.) แต่ผู้ดูแลแก้วันที่เป็นปีหน้าได้ */
+{ const RD2=Date;class JD extends RD2{constructor(...a){super(...(a.length?a:[RD2.parse('2027-06-10T03:00:00Z')]))}static now(){return RD2.parse('2027-06-10T03:00:00Z')}}
+  ctx.Date=JD;vm.runInContext('Date=globalThis.Date',ctx);
+  let r2=call(E7,'init');ok('มิ.ย.: ปีที่ยื่นได้ 2569–2570',r2.data.caps.years.min===2026&&r2.data.caps.years.max===2027,JSON.stringify(r2.data.caps.years));
+  r2=call(E7,'submit',{type:'personal',dates:['2028-03-01'],reason:'x'});ok('มิ.ย.: พนักงานยื่นปีหน้าไม่ได้',!r2.ok&&/2569–2570/.test(r2.error),r2.error);
+  r2=call(AD,'init');ok('มิ.ย.: ผู้ดูแลเห็นปุ่มถึงปีนี้',r2.data.caps.years.max===2027);
+  console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน (รวมช่วงเดือนมิถุนายน)`); }
