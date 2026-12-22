@@ -106,7 +106,7 @@ function who_(ss, k) {
   for (let i = 1; i < emp.length; i++) {
     if (String(emp[i][c.k]).trim() === k) {
       if (String(emp[i][c.status]).trim() && String(emp[i][c.status]).trim() !== 'ทำงาน') throw new Error('ลิงก์นี้ถูกปิดใช้งานแล้ว');
-      return { role: 'employee', emp: empId_(emp[i][c.emp]), name: String(emp[i][c.name]).trim() };
+      return { role: 'employee', emp: empId_(emp[i][c.emp]), name: String(emp[i][c.name]).trim(), dept: String(emp[i][c.dept]).trim() };
     }
   }
   throw new Error('ไม่พบลิงก์นี้ในระบบ กรุณาติดต่อฝ่ายบุคคล');
@@ -150,6 +150,10 @@ function handle_(k, action, p) {
   const me = who_(ss, k);
   if (action === 'list') return list_(ss, me);
   if (action === 'attach') return attach_(ss, me, p);
+  if (action === 'submit') { submit_(ss, me, k, p); return fastInit_(ss, k); }
+  if (action === 'update') { update_(ss, me, p); return fastInit_(ss, k); }
+  if (action === 'cancel') { cancel_(ss, me, p); return fastInit_(ss, k); }
+  if (action === 'delleave' || (action === 'remove' && p && p.id && !p.fid)) { delLeave_(ss, me, p); return fastInit_(ss, k); }
   if (action === 'remove') return remove_(ss, me, p);
   if (action === 'subscribe') return subscribe_(me, p);
   if (action === 'unsubscribe') {
@@ -242,7 +246,7 @@ function fastInit_(ss, k) {
     half: HALF_KEY_[String(r[c.half]).trim()] || 'full', days: Number(r[c.days]) || 0, reason: String(r[c.reason]), contact: String(r[c.contact]),
     status: ST_KEY_[String(r[c.status]).trim()] || 'pending', createdAt: iso_(r[c.createdAt]), note: String(r[c.note]), editedAt: iso_(r[c.editedAt]), id: String(r[c.id])
   }));
-  const out = { company: base.company, holidays: base.holidays, role: role };
+  const out = { company: base.company, holidays: base.holidays, role: role, caps: { cancel: true, multiYear: true, years: yearsOpen_(role === 'admin') } };
   if (role === 'admin') {
     out.items = items;
     out.emps = base.emps.map(e => ({ emp: e.emp, name: e.name, dept: e.dept, pos: e.pos, start: e.start, annual: e.annual, active: e.active }));
@@ -428,4 +432,176 @@ function subscribe_(me, p) {
     return keep.length;
   });
   return { ok: true, devices: n };
+}
+
+/* ======================= ระบบใบลา (ยื่น / แก้ไข / ยกเลิก / ลบ) — รองรับหลายปี =======================
+ * เขียนลงแท็บ "ใบลา" และ "ประวัติการแก้ไข" รูปแบบเดียวกับ Code.gs เดิม (เลขที่ใบลา รหัส-ลำดับ/ปี พ.ศ.)
+ * ปีที่ยื่นได้: พนักงาน = ปีที่แล้ว ถึง ปีหน้า (ไม่ก่อนปี 2570) · ผู้ดูแล = ตั้งแต่ปี 2570 ถึงปีหน้า */
+const FIRST_YEAR_ = 2027;
+const TYPE_NAME_ = Object.keys(TYPE_KEY_).reduce((o, n) => { o[TYPE_KEY_[n]] = n; return o; }, {});
+const CAL_TYPES_ = { maternity: true };
+const HALF_NAME_ = { full: 'เต็มวัน', am: 'ครึ่งวันเช้า', pm: 'ครึ่งวันบ่าย' };
+const ST_NAME_ = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ', cancelled: 'ยกเลิก' };
+const MSHORT_ = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const thDate_ = k => { const [y, m, d] = k.split('-').map(Number); return d + ' ' + MSHORT_[m - 1] + ' ' + (y + 543); };
+
+function yearsOpen_(admin) {
+  const y = +Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy');
+  return { min: admin ? FIRST_YEAR_ : Math.max(FIRST_YEAR_, y - 1), max: Math.max(FIRST_YEAR_, y + 1) };
+}
+
+function cleanDates_(arr, admin) {
+  if (!Array.isArray(arr) || !arr.length) throw new Error('กรุณาเลือกวันลา');
+  if (arr.length > 150) throw new Error('เลือกวันลาได้ไม่เกิน 150 วันต่อใบ');
+  const out = [];
+  arr.forEach(s => {
+    const m = String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const x = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (!m || x.getUTCMonth() !== +m[2] - 1 || x.getUTCDate() !== +m[3]) throw new Error('วันที่ไม่ถูกต้อง: ' + s);
+    out.push(m[0]);
+  });
+  const ds = Array.from(new Set(out)).sort(), y = +ds[0].slice(0, 4);
+  if (ds.some(k => +k.slice(0, 4) !== y)) throw new Error('ใบลาหนึ่งใบต้องอยู่ในปีเดียวกัน ถ้าลาข้ามปี กรุณายื่นแยกเป็นปีละใบ');
+  const yo = yearsOpen_(admin);
+  if (y < yo.min || y > yo.max) throw new Error('ยื่นลาได้เฉพาะปี ' + (yo.min + 543) + '–' + (yo.max + 543));
+  return ds;
+}
+
+function holSet_(ss) {
+  return new Set(ss.getSheetByName('วันหยุด').getDataRange().getDisplayValues().slice(1).filter(r => r[0]).map(r => ce_(r[0])));
+}
+function isOff_(k, hol) { const [y, m, d] = k.split('-').map(Number); const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w === 0 || w === 6 || hol.has(k); }
+function days_(type, dates, half, hol) {
+  if (CAL_TYPES_[type]) return dates.length;
+  const n = dates.filter(k => !isOff_(k, hol)).length;
+  return half === 'full' ? n : n * 0.5;
+}
+
+function leaveTable_(ss) {
+  const sh = ss.getSheetByName('ใบลา'), v = sh.getDataRange().getValues();
+  return { sh: sh, v: v, c: cols_(v[0], LEAVE_COLS_), width: v[0].length };
+}
+function rowItem_(r, c) {
+  return {
+    no: String(r[c.no]), emp: empId_(r[c.emp]), type: TYPE_KEY_[String(r[c.type]).trim()] || 'personal', typeName: String(r[c.type]).trim(),
+    dates: String(r[c.dates] instanceof Date ? Utilities.formatDate(r[c.dates], 'Asia/Bangkok', 'yyyy-MM-dd') : r[c.dates]).split(/[\s,]+/).filter(Boolean).map(ce_),
+    half: HALF_KEY_[String(r[c.half]).trim()] || 'full', status: ST_KEY_[String(r[c.status]).trim()] || 'pending', id: String(r[c.id]).trim()
+  };
+}
+/* ห้ามซ้อนกับใบลาอื่นของพนักงานคนเดียวกันที่ยังรออนุมัติ/อนุมัติแล้ว (ครึ่งเช้า/ครึ่งบ่ายซ้อนกันไม่ได้) */
+function overlap_(t, emp, dates, half, skipId) {
+  const want = half === 'full' ? ['am', 'pm'] : [half], need = new Set(dates);
+  for (let i = 1; i < t.v.length; i++) {
+    const it = rowItem_(t.v[i], t.c);
+    if (!it.id || it.id === skipId || it.emp !== emp || it.status === 'rejected' || it.status === 'cancelled') continue;
+    const has = it.half === 'full' ? ['am', 'pm'] : [it.half];
+    for (const k of it.dates) if (need.has(k) && has.some(h => want.indexOf(h) >= 0))
+      return 'วันที่ ' + thDate_(k) + ' มีใบลาอยู่แล้ว (เลขที่ ' + it.no + ')';
+  }
+  return '';
+}
+function nextNo_(t, emp, be) {
+  const re = new RegExp('^' + emp.replace(/[^0-9A-Za-z]/g, '') + '-(\\d+)/' + be + '$');
+  let max = 0;
+  for (let i = 1; i < t.v.length; i++) { const m = String(t.v[i][t.c.no]).trim().match(re); if (m) max = Math.max(max, +m[1]); }
+  return emp + '-' + ('0' + (max + 1)).slice(-2) + '/' + be;
+}
+function log_(ss, me, no, text) {
+  const log = ss.getSheetByName('ประวัติการแก้ไข');
+  if (log) log.appendRow([Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M/yyyy, H:mm:ss'), me.role === 'admin' ? 'ผู้ดูแลระบบ' : 'พนักงาน ' + me.emp, no, text]);
+}
+/* เขียนแถวใบลา (ช่องรหัสพนักงาน วันที่ลา ติดต่อ เป็นข้อความ กันเลข 0 หน้าเบอร์/รหัสหาย) */
+function writeRow_(t, rowNo, arr) {
+  const fm = arr.map(() => null), txt = [t.c.emp, t.c.dates, t.c.contact, t.c.no];
+  const rg = t.sh.getRange(rowNo, 1, 1, arr.length);
+  const cur = rg.getNumberFormats()[0];
+  txt.forEach(i => { if (i >= 0 && i < arr.length) cur[i] = '@'; });
+  rg.setNumberFormats([cur]).setValues([arr]);
+}
+function fmtDays_(n) { return Number.isInteger(n) ? String(n) : String(n); }
+
+function submit_(ss, me, k, p) {
+  if (me.role !== 'employee') throw new Error('ยื่นใบลาได้จากลิงก์ของพนักงานเท่านั้น');
+  const type = String(p.type || ''), tn = TYPE_NAME_[type];
+  if (!tn) throw new Error('ประเภทการลาไม่ถูกต้อง');
+  let half = HALF_NAME_[p.half] ? p.half : 'full';
+  if (CAL_TYPES_[type]) half = 'full';
+  const dates = cleanDates_(p.dates, false);
+  if (half !== 'full' && dates.length > 1) throw new Error('ลาครึ่งวันเลือกได้ครั้งละ 1 วัน');
+  const hol = holSet_(ss);
+  if (!CAL_TYPES_[type]) { const o = dates.filter(d => isOff_(d, hol)); if (o.length) throw new Error('วันที่ ' + o.map(thDate_).join(', ') + ' เป็นวันหยุด ไม่ต้องลา'); }
+  const n = days_(type, dates, half, hol);
+  if (!n) throw new Error('วันที่เลือกเป็นวันหยุดทั้งหมด');
+  const reason = String(p.reason || '').trim().slice(0, 400), contact = String(p.contact || '').trim().slice(0, 120);
+  if (!reason) throw new Error('กรุณาระบุเหตุผลการลา');
+  withLock_(() => {
+    const t = leaveTable_(ss);
+    const ov = overlap_(t, me.emp, dates, half, '');
+    if (ov) throw new Error(ov);
+    const no = nextNo_(t, me.emp, +dates[0].slice(0, 4) + 543), now = new Date(), arr = new Array(t.width).fill('');
+    const put = (key, val) => { if (t.c[key] >= 0 && t.c[key] < t.width) arr[t.c[key]] = val; };
+    put('no', no); put('emp', me.emp); put('name', me.name); put('dept', me.dept || ''); put('type', tn); put('dates', dates.join(', '));
+    put('half', HALF_NAME_[half]); put('days', n); put('reason', reason); put('contact', contact); put('status', ST_NAME_.pending);
+    put('createdAt', now); put('note', ''); put('editedAt', ''); put('id', Utilities.getUuid());
+    writeRow_(t, t.sh.getLastRow() + 1, arr);
+    log_(ss, me, no, 'ยื่นใบลา ' + tn + ' ' + fmtDays_(n) + ' วัน');
+    SpreadsheetApp.flush();
+  }, 20000);
+  try { checkNew_(ss); } catch (e) {}
+}
+
+function findRow_(t, id) {
+  id = String(id || '').trim();
+  if (!id) throw new Error('ไม่พบใบลานี้');
+  for (let i = 1; i < t.v.length; i++) if (String(t.v[i][t.c.id]).trim() === id) return i;
+  throw new Error('ไม่พบใบลานี้ (อาจถูกลบไปแล้ว)');
+}
+
+function update_(ss, me, p) {
+  if (me.role !== 'admin') throw new Error('แก้ไขใบลาได้เฉพาะผู้ดูแลระบบ');
+  const type = String(p.type || ''), tn = TYPE_NAME_[type];
+  if (!tn) throw new Error('ประเภทการลาไม่ถูกต้อง');
+  const status = ST_NAME_[p.status] ? p.status : 'pending';
+  let half = HALF_NAME_[p.half] ? p.half : 'full';
+  if (CAL_TYPES_[type]) half = 'full';
+  const dates = cleanDates_(p.dates, true), hol = holSet_(ss), n = days_(type, dates, half, hol);
+  withLock_(() => {
+    const t = leaveTable_(ss), i = findRow_(t, p.id), r = t.v[i].slice(), old = rowItem_(r, t.c);
+    if (status !== 'rejected' && status !== 'cancelled') { const ov = overlap_(t, old.emp, dates, half, old.id); if (ov) throw new Error(ov); }
+    const set = (key, val) => { if (t.c[key] >= 0 && t.c[key] < r.length) r[t.c[key]] = val; };
+    const be = +dates[0].slice(0, 4) + 543;
+    const reason = String(p.reason == null ? r[t.c.reason] : p.reason).trim().slice(0, 400), note = String(p.note == null ? r[t.c.note] : p.note).trim().slice(0, 300);
+    const detail = old.type !== type || old.half !== half || old.dates.join() !== dates.join() || String(r[t.c.reason]).trim() !== reason || String(r[t.c.note]).trim() !== note;
+    let no = old.no;
+    if (!new RegExp('/' + be + '$').test(no)) no = nextNo_(t, old.emp, be);
+    set('no', no); set('emp', old.emp); set('type', tn); set('dates', dates.join(', ')); set('half', HALF_NAME_[half]); set('days', n);
+    set('reason', reason); set('note', note); set('status', ST_NAME_[status]); set('editedAt', new Date());
+    writeRow_(t, i + 1, r);
+    if (detail) log_(ss, me, no, 'แก้ไขรายละเอียด' + (no !== old.no ? ' (เปลี่ยนเลขที่จาก ' + old.no + ')' : ''));
+    if (old.status !== status) log_(ss, me, no, 'สถานะเป็น ' + ST_NAME_[status]);
+    SpreadsheetApp.flush();
+  }, 20000);
+}
+
+function cancel_(ss, me, p) {
+  if (me.role !== 'employee') throw new Error('ผู้ดูแลยกเลิกใบลาได้จากหน้าจัดการใบลา');
+  withLock_(() => {
+    const t = leaveTable_(ss), i = findRow_(t, p.id), it = rowItem_(t.v[i], t.c);
+    if (it.emp !== me.emp) throw new Error('ยกเลิกได้เฉพาะใบลาของตนเอง');
+    if (it.status !== 'pending') throw new Error('ยกเลิกได้เฉพาะใบลาที่ยังรออนุมัติ ถ้าต้องการแก้ไข กรุณาติดต่อผู้ดูแล');
+    t.sh.getRange(i + 1, t.c.status + 1).setValue(ST_NAME_.cancelled);
+    if (t.c.editedAt >= 0) t.sh.getRange(i + 1, t.c.editedAt + 1).setValue(new Date());
+    log_(ss, me, it.no, 'พนักงานยกเลิกใบลา');
+    SpreadsheetApp.flush();
+  }, 20000);
+}
+
+function delLeave_(ss, me, p) {
+  if (me.role !== 'admin') throw new Error('ลบใบลาได้เฉพาะผู้ดูแลระบบ');
+  withLock_(() => {
+    const t = leaveTable_(ss), i = findRow_(t, p.id), it = rowItem_(t.v[i], t.c);
+    t.sh.deleteRow(i + 1);
+    log_(ss, me, it.no, 'ลบใบลา (' + it.typeName + ' ' + it.dates.join(', ') + ')');
+    SpreadsheetApp.flush();
+  }, 20000);
 }
