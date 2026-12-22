@@ -22,7 +22,7 @@ vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[2]||require('
 const call=(k,action,p)=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({k,action,p})}}));
 const E7='EMP7KEY000000000000000000',E12='EMP12KEY00000000000000000',AD='ADMINKEY00000000000000000';
 let pass=0,fail=0;const ok=(name,c,extra)=>{if(c){pass++;console.log('✓',name)}else{fail++;console.log('✗',name,extra??'')}};
-let r=call(E7,'init');ok('init caps years',r.data.caps.years.min===2027&&r.data.caps.years.max===2028,JSON.stringify(r.data.caps));
+let r=call(E7,'init');ok('init caps years',r.data.caps.years.min===2026&&r.data.caps.years.max===2028,JSON.stringify(r.data.caps));
 // emulate today=2027-06 for year range: override Date? use admin instead for 2028 checks; employee max = now(2026)+1 = 2027
 r=call(E7,'submit',{type:'sick',dates:['2027-01-12','2027-01-13'],half:'full',reason:'ไข้',contact:'0812345678'});
 ok('submit ok',r.ok,r.error);const row=S['ใบลา'][2];
@@ -38,7 +38,7 @@ r=call(E7,'submit',{type:'personal',dates:['2027-01-16'],half:'full',reason:'x'}
 r=call(E7,'submit',{type:'personal',dates:['2027-01-01'],half:'full',reason:'x'});ok('holiday rejected',!r.ok,r.error);
 r=call(E7,'submit',{type:'maternity',dates:['2027-03-06','2027-03-07'],half:'am',reason:'x'});ok('maternity counts weekend, full',r.ok&&S['ใบลา'].at(-1)[7]===2&&S['ใบลา'].at(-1)[6]==='เต็มวัน',r.error);
 r=call(E7,'submit',{type:'personal',dates:['2027-12-30','2028-01-04'],half:'full',reason:'x'});ok('cross-year rejected',!r.ok&&/ปีเดียวกัน/.test(r.error),r.error);
-r=call(E7,'submit',{type:'personal',dates:['2028-02-01'],half:'full',reason:'x'});ok('employee 2571 allowed',r.ok&&S['ใบลา'].at(-1)[0]==='007-01/2571',S['ใบลา'].at(-1)[0]);ok('employee 2029 blocked',(r=call(E7,'submit',{type:'personal',dates:['2029-01-04'],reason:'x'}),!r.ok&&/2570–2571/.test(r.error)),r.error);
+r=call(E7,'submit',{type:'personal',dates:['2028-02-01'],half:'full',reason:'x'});ok('employee 2571 allowed',r.ok&&S['ใบลา'].at(-1)[0]==='007-01/2571',S['ใบลา'].at(-1)[0]);ok('employee 2029 blocked',(r=call(E7,'submit',{type:'personal',dates:['2029-01-04'],reason:'x'}),!r.ok&&/2569–2571/.test(r.error)),r.error);
 r=call(E7,'submit',{type:'personal',dates:['2027-02-30'],reason:'x'});ok('bad date rejected',!r.ok,r.error);
 r=call(E7,'submit',{type:'personal',dates:['2027-02-01'],reason:''});ok('reason required',!r.ok,r.error);
 r=call(AD,'submit',{type:'personal',dates:['2027-02-01'],reason:'x'});ok('admin cannot submit',!r.ok,r.error);
