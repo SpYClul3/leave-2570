@@ -180,7 +180,8 @@ const flush = () => new Promise(r => setTimeout(r, 20));
 const empData = (extra) => Object.assign({ role: 'employee', company: 'บริษัท ทดสอบ', holidays: [], me: { emp: '001', name: 'ทดสอบ', dept: 'มิเตอร์', start: '2020-01-01' },
   items: [{ id: 'L1', no: '1/2570', type: 'personal', status: 'pending', half: 'am', dates: ['2027-01-11'], days: 0.5, reason: 'ธุระ', createdAt: '2027-01-05T02:00:00Z' }] }, extra || {});
 const okFetch = (data, calls) => (url, o) => { const b = JSON.parse(o.body); calls && calls.push([url, b.action, b.p]);
-  if (/AKfycbyO/.test(url)) return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, data: b.action === 'list' ? [] : null }) });
+  /* ตั้งแต่รองรับหลายปี ทุกคำสั่งไปที่บริการเดียว (Upload.gs) — คำสั่งแนบไฟล์ตอบรายการว่าง */
+  if (b.action === 'list') return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, data: [] }) });
   return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, data: typeof data === 'function' ? data(b) : data }) }); };
 
 test('หน้าแอป: เปิดได้ แสดงปฏิทิน/ประวัติ และวันที่ลาครึ่งวันกดเลือกอีกครึ่งได้', async () => {
